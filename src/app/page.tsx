@@ -15,9 +15,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useFirestore } from "@/firebase";
+import { collection, query, where, getDocs } from "firebase/firestore";
 
 export default function LoginPage() {
   const router = useRouter();
+  const db = useFirestore();
+
   const [view, setView] = useState<'client' | 'admin'>('client');
   const [apiKey, setApiKey] = useState('');
   const [email, setEmail] = useState('');
@@ -28,42 +32,44 @@ export default function LoginPage() {
 
   const handleClientLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!db) return;
+    
     setIsLoading(true);
     setError(null);
     
-    // Connect to the Admin Registry for verification
-    const registry = localStorage.getItem('gym_member_registry');
-    const members = registry ? JSON.parse(registry) : [];
-    
-    setTimeout(() => {
-      // Logic: Verify member by API Key
-      const member = members.find((m: any) => m.apiKey.trim() === apiKey.trim());
+    try {
+      const q = query(collection(db, "members"), where("apiKey", "==", apiKey.trim()));
+      const querySnapshot = await getDocs(q);
 
-      if (member) {
+      if (!querySnapshot.empty) {
+        const memberDoc = querySnapshot.docs[0];
+        const member = memberDoc.data();
+        
         const expiry = new Date(member.expiryDate);
         const today = new Date();
         const isActive = expiry > today;
 
         if (isActive) {
           setSuccess(true);
-          // Store session data for the dashboard
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: member.name,
             membershipPlan: member.type,
             expiryDate: member.expiryDate,
-            id: member.id,
+            id: memberDoc.id,
           }));
           setTimeout(() => router.push('/dashboard'), 1000);
         } else {
           setError(`ACCESS BLOCKED: Membership for ${member.name} expired on ${member.expiryDate}. Please renew.`);
-          setIsLoading(false);
         }
       } else {
-        setError('Invalid API Key. No matching member found in the registry.');
-        setIsLoading(false);
+        setError('Invalid API Key. No matching member found in the database.');
       }
-    }, 1200);
+    } catch (err) {
+      setError('Connection Error. Please check your internet and try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
@@ -116,7 +122,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-4xl font-headline font-black text-foreground tracking-tighter text-neon uppercase italic">CORE<span className="text-primary">FORCE</span></h1>
           <p className="text-muted-foreground mt-2 font-medium tracking-widest uppercase text-[10px]">
-            {view === 'admin' ? 'Restricted Admin Access' : 'Verified API Key Login'}
+            {view === 'admin' ? 'Restricted Admin Access' : 'Verified Cloud API Key Login'}
           </p>
         </div>
 
@@ -130,7 +136,7 @@ export default function LoginPage() {
             <CardDescription className="text-center text-xs">
               {view === 'admin' 
                 ? 'Identify yourself to access the command center.' 
-                : 'Enter your generated API Key for identity verification.'}
+                : 'Enter your Firestore-verified API Key.'}
             </CardDescription>
           </CardHeader>
           
@@ -138,7 +144,7 @@ export default function LoginPage() {
             {view === 'client' ? (
               <form onSubmit={handleClientLogin} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="apiKey" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Identity API Key</Label>
+                  <Label htmlFor="apiKey" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Cloud API Key</Label>
                   <div className="relative">
                     <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/60" />
                     <Input 
@@ -153,7 +159,7 @@ export default function LoginPage() {
                   </div>
                 </div>
                 <Button type="submit" className="w-full gradient-button h-12 mt-4" disabled={isLoading || success}>
-                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Verify Identity"}
+                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Verify with Cloud"}
                 </Button>
               </form>
             ) : (
@@ -204,8 +210,8 @@ export default function LoginPage() {
             {success && (
               <Alert className="bg-primary/10 border-primary/20 text-primary animate-in fade-in slide-in-from-top-2">
                 <CheckCircle2 className="h-4 w-4" />
-                <AlertTitle className="text-xs font-black uppercase">Identity Confirmed</AlertTitle>
-                <AlertDescription className="text-[10px] tracking-wide">Syncing with Member Dashboard...</AlertDescription>
+                <AlertTitle className="text-xs font-black uppercase">Cloud Verified</AlertTitle>
+                <AlertDescription className="text-[10px] tracking-wide">Syncing Member Data...</AlertDescription>
               </Alert>
             )}
           </CardContent>

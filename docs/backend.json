@@ -1,0 +1,58 @@
+
+{
+  "entities": {
+    "Member": {
+      "title": "Gym Member",
+      "description": "Represents a member of the gym with their subscription details and API key.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The full name of the member."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The contact phone number."
+        },
+        "age": {
+          "type": "string",
+          "description": "The age of the member."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Basic", "Premium", "Gold"],
+          "description": "The membership plan type."
+        },
+        "expiryDate": {
+          "type": "string",
+          "format": "date",
+          "description": "The date when the membership expires."
+        },
+        "apiKey": {
+          "type": "string",
+          "description": "The unique security key for member login."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Expired"],
+          "description": "Current status of the membership."
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date",
+          "description": "The last date the member attended or logged in."
+        }
+      },
+      "required": ["name", "phone", "apiKey", "expiryDate"]
+    }
+  },
+  "auth": {
+    "providers": ["password"]
+  },
+  "firestore": {
+    "/members/{memberId}": {
+      "schema": "Member",
+      "description": "Collection of all gym members and their access credentials."
+    }
+  }
+}

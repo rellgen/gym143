@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { 
   Search, 
   MoreHorizontal, 
@@ -9,9 +9,6 @@ import {
   Trash2, 
   Filter,
   UserPlus,
-  Mail,
-  Phone,
-  Calendar,
   Sparkles,
   UserCheck,
   Key,
@@ -55,10 +52,14 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getMemberEngagementRecommendations, MemberEngagementRecommendationsOutput } from "@/ai/flows/member-engagement-recommendations-flow";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useFirestore, useCollection } from "@/firebase";
+import { collection, addDoc, deleteDoc, doc } from "firebase/firestore";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 const generateRandomKey = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
@@ -66,14 +67,13 @@ const generateRandomKey = () => {
   return `GYM-${segment(8)}`;
 };
 
-const initialMembers = [
-  { id: "M001", name: "Sarah Jenkins", email: "sarah@example.com", phone: "+1 555-0101", age: "28", type: "Premium", startDate: "2023-11-15", expiryDate: "2024-11-15", status: "Active", apiKey: "GYM-X92KD4A8B7", avatar: "https://picsum.photos/seed/m1/100/100", expiryDays: 240, lastSeen: "2024-05-18" },
-  { id: "M002", name: "David Wilson", email: "david@example.com", phone: "+1 555-0102", age: "34", type: "Basic", startDate: "2024-01-10", expiryDate: "2025-06-10", status: "Active", apiKey: "GYM-K4H7D29Z1X", avatar: "https://picsum.photos/seed/m2/100/100", expiryDays: 15, lastSeen: "2024-05-20" },
-];
-
 export default function AdminMembersPage() {
   const { toast } = useToast();
-  const [members, setMembers] = useState<any[]>(initialMembers);
+  const db = useFirestore();
+  
+  const membersCollection = useMemo(() => db ? collection(db, "members") : null, [db]);
+  const { data: members = [], loading: isMembersLoading } = useCollection(membersCollection);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [recommendations, setRecommendations] = useState<MemberEngagementRecommendationsOutput | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
@@ -92,34 +92,29 @@ export default function AdminMembersPage() {
     apiKey: ""
   });
 
-  useEffect(() => {
-    const saved = localStorage.getItem('gym_member_registry');
-    if (saved) {
-      setMembers(JSON.parse(saved));
-    }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem('gym_member_registry', JSON.stringify(members));
-  }, [members]);
-
   const filteredMembers = members.filter(m => 
     m.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    m.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    m.apiKey.toLowerCase().includes(searchTerm.toLowerCase())
+    m.apiKey?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const fetchRecommendations = async () => {
+    if (members.length === 0) return;
     setIsAiLoading(true);
     try {
       const data = {
-        members: members.map(m => ({
-          id: m.id,
-          name: m.name,
-          membershipType: m.type,
-          lastAttendanceDate: m.lastSeen,
-          membershipExpiryDaysRemaining: Number(m.expiryDays) || 0
-        }))
+        members: members.map(m => {
+          const today = new Date();
+          const expiry = new Date(m.expiryDate);
+          const diffDays = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+          
+          return {
+            id: m.id,
+            name: m.name,
+            membershipType: m.type,
+            lastAttendanceDate: m.lastSeen || m.startDate,
+            membershipExpiryDaysRemaining: diffDays
+          };
+        })
       };
       const result = await getMemberEngagementRecommendations(data);
       setRecommendations(result);
@@ -131,8 +126,10 @@ export default function AdminMembersPage() {
   };
 
   useEffect(() => {
-    fetchRecommendations();
-  }, [members.length]);
+    if (!isMembersLoading && members.length > 0) {
+      fetchRecommendations();
+    }
+  }, [members.length, isMembersLoading]);
 
   const handleGenerateKey = () => {
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiryDate) {
@@ -144,33 +141,37 @@ export default function AdminMembersPage() {
   };
 
   const handleSaveMember = () => {
-    if (!newMember.apiKey) {
+    if (!db || !newMember.apiKey) {
       setFormError("Please generate an API Key first");
       return;
     }
 
-    const id = `M${String(members.length + 1).padStart(3, '0')}`;
     const expiry = new Date(newMember.expiryDate);
     const today = new Date();
-    const expiryDays = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    const isActive = expiry > today;
 
-    const memberToAdd = {
+    const memberData = {
       ...newMember,
-      id,
-      status: expiryDays > 0 ? "Active" : "Expired",
-      avatar: `https://picsum.photos/seed/${id}/100/100`,
-      expiryDays,
+      status: isActive ? "Active" : "Expired",
       lastSeen: new Date().toISOString().split('T')[0]
     };
 
-    setMembers([...members, memberToAdd]);
+    const docRef = collection(db, "members");
+    addDoc(docRef, memberData)
+      .catch(async (error) => {
+        errorEmitter.emit("permission-error", new FirestorePermissionError({
+          path: "members",
+          operation: "create",
+          requestResourceData: memberData
+        }));
+      });
+
     setIsAdding(false);
     toast({
       title: "Member Activated",
-      description: `${newMember.name} has been enrolled with Key: ${newMember.apiKey}`,
+      description: `${newMember.name} has been enrolled in Firestore.`,
     });
     
-    // Reset form
     setNewMember({
       name: "",
       email: "",
@@ -195,7 +196,16 @@ export default function AdminMembersPage() {
   };
 
   const handleDeleteMember = (id: string) => {
-    setMembers(members.filter(m => m.id !== id));
+    if (!db) return;
+    const docRef = doc(db, "members", id);
+    deleteDoc(docRef)
+      .catch(async (error) => {
+        errorEmitter.emit("permission-error", new FirestorePermissionError({
+          path: `members/${id}`,
+          operation: "delete"
+        }));
+      });
+
     toast({
       title: "Member Removed",
       description: "Access privileges revoked for this ID",
@@ -209,7 +219,7 @@ export default function AdminMembersPage() {
           <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter text-neon">
             Member <span className="text-primary">Registry</span>
           </h1>
-          <p className="text-muted-foreground mt-1">Gym Management Hub</p>
+          <p className="text-muted-foreground mt-1">Firestore Cloud Management</p>
         </div>
         
         <Dialog open={isAdding} onOpenChange={(open) => {
@@ -229,7 +239,7 @@ export default function AdminMembersPage() {
             <DialogHeader>
               <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Gym Member Add</DialogTitle>
               <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                Follow steps to generate member API credentials
+                Data will be securely saved to Firebase
               </DialogDescription>
             </DialogHeader>
             
@@ -346,7 +356,7 @@ export default function AdminMembersPage() {
               <div className="relative w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search by name, key or ID..." 
+                  placeholder="Search by name or key..." 
                   className="pl-10 bg-white/5 border-white/10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -357,101 +367,103 @@ export default function AdminMembersPage() {
               </Button>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Member</TableHead>
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">API Key</TableHead>
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Plan</TableHead>
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Status</TableHead>
-                    <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px]">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredMembers.map((member) => (
-                    <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group transition-colors">
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="w-10 h-10 border border-white/10 group-hover:border-primary transition-colors">
-                            <AvatarImage src={member.avatar} />
-                            <AvatarFallback className="bg-primary/10 text-primary font-bold">{member.name.substring(0, 2)}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="font-semibold text-foreground text-sm">{member.name}</p>
-                            <p className="text-[10px] text-muted-foreground font-mono">ID: {member.id} • AGE: {member.age}</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <code className="text-[10px] bg-primary/5 text-primary px-2 py-1 rounded border border-primary/20 font-mono font-bold tracking-tight">
-                            {member.apiKey}
-                          </code>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-6 w-6 hover:bg-primary/10 text-primary"
-                            onClick={() => handleCopyKey(member.apiKey, member.id)}
-                          >
-                            {copiedId === member.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                          </Button>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="font-bold text-[10px] bg-white/5 border-white/10">
-                          {member.type}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge 
-                          className={cn(
-                            "font-black text-[10px] uppercase",
-                            member.status === 'Active' ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : 
-                            "bg-rose-500/10 text-rose-500 border-rose-500/20"
-                          )}
-                        >
-                          {member.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="hover:bg-white/10">
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="glass-card border-white/10">
-                            <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px] py-2.5">
-                              <Edit2 className="w-4 h-4" /> Edit Profile
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px] py-2.5">
-                              <Key className="w-4 h-4" /> Reset API Key
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              className="cursor-pointer text-rose-500 focus:text-rose-500 gap-2 font-bold uppercase text-[10px] py-2.5"
-                              onClick={() => handleDeleteMember(member.id)}
+              {isMembersLoading ? (
+                <div className="py-20 text-center animate-pulse text-primary uppercase font-black tracking-widest">Connecting to Firestore...</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-white/5 hover:bg-transparent">
+                      <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Member</TableHead>
+                      <TableHead className="text-muted-foreground uppercase font-black text-[10px]">API Key</TableHead>
+                      <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Plan</TableHead>
+                      <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Status</TableHead>
+                      <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px]">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredMembers.map((member) => {
+                      const today = new Date();
+                      const expiry = new Date(member.expiryDate);
+                      const isActive = expiry > today;
+                      
+                      return (
+                        <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group transition-colors">
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="w-10 h-10 border border-white/10 group-hover:border-primary transition-colors">
+                                <AvatarImage src={member.avatar || `https://picsum.photos/seed/${member.id}/100/100`} />
+                                <AvatarFallback className="bg-primary/10 text-primary font-bold">{member.name.substring(0, 2)}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <p className="font-semibold text-foreground text-sm">{member.name}</p>
+                                <p className="text-[10px] text-muted-foreground font-mono">ID: {member.id} • AGE: {member.age}</p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <code className="text-[10px] bg-primary/5 text-primary px-2 py-1 rounded border border-primary/20 font-mono font-bold tracking-tight">
+                                {member.apiKey}
+                              </code>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-6 w-6 hover:bg-primary/10 text-primary"
+                                onClick={() => handleCopyKey(member.apiKey, member.id)}
+                              >
+                                {copiedId === member.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                              </Button>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="font-bold text-[10px] bg-white/5 border-white/10">
+                              {member.type}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge 
+                              className={cn(
+                                "font-black text-[10px] uppercase",
+                                isActive ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : 
+                                "bg-rose-500/10 text-rose-500 border-rose-500/20"
+                              )}
                             >
-                              <Trash2 className="w-4 h-4" /> Revoke Access
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {filteredMembers.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center py-20 text-muted-foreground italic uppercase text-xs">
-                        No members found in registry
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+                              {isActive ? "Active" : "Expired"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="hover:bg-white/10">
+                                  <MoreHorizontal className="w-4 h-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="glass-card border-white/10">
+                                <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px] py-2.5">
+                                  <Edit2 className="w-4 h-4" /> Edit Profile
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px] py-2.5">
+                                  <Key className="w-4 h-4" /> Reset API Key
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  className="cursor-pointer text-rose-500 focus:text-rose-500 gap-2 font-bold uppercase text-[10px] py-2.5"
+                                  onClick={() => handleDeleteMember(member.id)}
+                                >
+                                  <Trash2 className="w-4 h-4" /> Revoke Access
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </div>
 
-        {/* AI Recommendations Side Panel */}
         <div className="space-y-6">
           <Card className="glass-card border-none bg-primary/5 border border-primary/10 overflow-hidden relative min-h-[400px]">
             <CardHeader className="pb-2">
@@ -483,17 +495,11 @@ export default function AdminMembersPage() {
                   </div>
                 ))
               )}
-              {!isAiLoading && (!recommendations || recommendations.recommendations.length === 0) && (
-                <div className="text-center py-10 opacity-50">
-                  <UserCheck className="w-10 h-10 mx-auto mb-2 text-muted-foreground" />
-                  <p className="text-[10px] uppercase font-black">All members optimized</p>
-                </div>
-              )}
               <Button 
                 variant="outline" 
                 className="w-full text-[10px] h-9 border-primary/20 hover:bg-primary/20 text-primary mt-2 font-black uppercase tracking-widest"
                 onClick={fetchRecommendations}
-                disabled={isAiLoading}
+                disabled={isAiLoading || members.length === 0}
               >
                 Refresh Analysis
               </Button>
