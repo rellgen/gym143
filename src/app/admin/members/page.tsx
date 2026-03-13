@@ -16,7 +16,8 @@ import {
   UserCheck,
   Key,
   Copy,
-  Check
+  Check,
+  AlertCircle
 } from "lucide-react";
 import { 
   Table, 
@@ -54,35 +55,37 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getMemberEngagementRecommendations, MemberEngagementRecommendationsOutput } from "@/ai/flows/member-engagement-recommendations-flow";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
-const generateApiKey = () => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const generateRandomKey = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
   const segment = (len: number) => Array.from({length: len}, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
-  return `GYM-${segment(6)}-${segment(4)}`;
+  return `GYM-${segment(8)}`;
 };
 
 const initialMembers = [
-  { id: "M001", name: "Sarah Jenkins", email: "sarah@example.com", phone: "+1 555-0101", type: "Premium", startDate: "2023-11-15", expiryDate: "2024-11-15", status: "Active", apiKey: "GYM-X92KD4-A8B7", avatar: "https://picsum.photos/seed/m1/100/100", expiryDays: 240, lastSeen: "2024-05-18" },
-  { id: "M002", name: "David Wilson", email: "david@example.com", phone: "+1 555-0102", type: "Basic", startDate: "2024-01-10", expiryDate: "2024-06-10", status: "Active", apiKey: "GYM-K4H7D2-9Z1X", avatar: "https://picsum.photos/seed/m2/100/100", expiryDays: 15, lastSeen: "2024-05-20" },
-  { id: "M003", name: "Michael Brown", email: "michael@example.com", phone: "+1 555-0103", type: "Gold", startDate: "2023-05-20", expiryDate: "2024-05-20", status: "Expiring", apiKey: "GYM-A8X2K9-CF02", avatar: "https://picsum.photos/seed/m3/100/100", expiryDays: 1, lastSeen: "2024-04-15" },
+  { id: "M001", name: "Sarah Jenkins", email: "sarah@example.com", phone: "+1 555-0101", age: "28", type: "Premium", startDate: "2023-11-15", expiryDate: "2024-11-15", status: "Active", apiKey: "GYM-X92KD4A8B7", avatar: "https://picsum.photos/seed/m1/100/100", expiryDays: 240, lastSeen: "2024-05-18" },
+  { id: "M002", name: "David Wilson", email: "david@example.com", phone: "+1 555-0102", age: "34", type: "Basic", startDate: "2024-01-10", expiryDate: "2025-06-10", status: "Active", apiKey: "GYM-K4H7D29Z1X", avatar: "https://picsum.photos/seed/m2/100/100", expiryDays: 15, lastSeen: "2024-05-20" },
 ];
 
 export default function AdminMembersPage() {
   const { toast } = useToast();
-  const [members, setMembers] = useState(initialMembers);
+  const [members, setMembers] = useState<any[]>(initialMembers);
   const [searchTerm, setSearchTerm] = useState("");
   const [recommendations, setRecommendations] = useState<MemberEngagementRecommendationsOutput | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [newMember, setNewMember] = useState({
     name: "",
     email: "",
     phone: "",
+    age: "",
     type: "Basic",
     startDate: new Date().toISOString().split('T')[0],
     expiryDate: "",
@@ -90,15 +93,15 @@ export default function AdminMembersPage() {
   });
 
   useEffect(() => {
-    // Sync with localStorage for the login page to use
-    localStorage.setItem('gym_member_registry', JSON.stringify(members));
-  }, [members]);
+    const saved = localStorage.getItem('gym_member_registry');
+    if (saved) {
+      setMembers(JSON.parse(saved));
+    }
+  }, []);
 
   useEffect(() => {
-    if (isAdding) {
-      setNewMember(prev => ({ ...prev, apiKey: generateApiKey() }));
-    }
-  }, [isAdding]);
+    localStorage.setItem('gym_member_registry', JSON.stringify(members));
+  }, [members]);
 
   const filteredMembers = members.filter(m => 
     m.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -115,7 +118,7 @@ export default function AdminMembersPage() {
           name: m.name,
           membershipType: m.type,
           lastAttendanceDate: m.lastSeen,
-          membershipExpiryDaysRemaining: m.expiryDays
+          membershipExpiryDaysRemaining: Number(m.expiryDays) || 0
         }))
       };
       const result = await getMemberEngagementRecommendations(data);
@@ -131,8 +134,22 @@ export default function AdminMembersPage() {
     fetchRecommendations();
   }, [members.length]);
 
-  const handleAddMember = () => {
-    const id = `M00${members.length + 1}`;
+  const handleGenerateKey = () => {
+    if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiryDate) {
+      setFormError("Please fill all fields before generating API Key");
+      return;
+    }
+    setFormError(null);
+    setNewMember(prev => ({ ...prev, apiKey: generateRandomKey() }));
+  };
+
+  const handleSaveMember = () => {
+    if (!newMember.apiKey) {
+      setFormError("Please generate an API Key first");
+      return;
+    }
+
+    const id = `M${String(members.length + 1).padStart(3, '0')}`;
     const expiry = new Date(newMember.expiryDate);
     const today = new Date();
     const expiryDays = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
@@ -145,21 +162,26 @@ export default function AdminMembersPage() {
       expiryDays,
       lastSeen: new Date().toISOString().split('T')[0]
     };
+
     setMembers([...members, memberToAdd]);
     setIsAdding(false);
     toast({
-      title: "Member Enrolled",
-      description: `New security key generated for ${newMember.name}`,
+      title: "Member Activated",
+      description: `${newMember.name} has been enrolled with Key: ${newMember.apiKey}`,
     });
+    
+    // Reset form
     setNewMember({
       name: "",
       email: "",
       phone: "",
+      age: "",
       type: "Basic",
       startDate: new Date().toISOString().split('T')[0],
       expiryDate: "",
       apiKey: ""
     });
+    setFormError(null);
   };
 
   const handleCopyKey = (key: string, id: string) => {
@@ -174,86 +196,142 @@ export default function AdminMembersPage() {
 
   const handleDeleteMember = (id: string) => {
     setMembers(members.filter(m => m.id !== id));
+    toast({
+      title: "Member Removed",
+      description: "Access privileges revoked for this ID",
+    });
   };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter">Member <span className="text-primary">Registry</span></h1>
+          <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter text-neon">
+            Member <span className="text-primary">Registry</span>
+          </h1>
           <p className="text-muted-foreground mt-1">HQ Centralized Membership & API Access Management</p>
         </div>
         
-        <Dialog open={isAdding} onOpenChange={setIsAdding}>
+        <Dialog open={isAdding} onOpenChange={(open) => {
+          setIsAdding(open);
+          if (!open) {
+            setFormError(null);
+            setNewMember(prev => ({ ...prev, apiKey: "" }));
+          }
+        }}>
           <DialogTrigger asChild>
-            <Button className="gradient-button gap-2">
-              <UserPlus className="w-4 h-4" /> Add New Member
+            <Button className="gradient-button gap-2 px-6">
+              <UserPlus className="w-4 h-4" /> Enroll New Member
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 sm:max-w-[600px]">
+          <DialogContent className="glass-card border-white/10 sm:max-w-[550px] overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
             <DialogHeader>
-              <DialogTitle>Enroll New Member</DialogTitle>
-              <DialogDescription>Create a profile and generate an access API key.</DialogDescription>
+              <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Gym Member Add</DialogTitle>
+              <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                Enter details to generate authorized API credentials
+              </DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-2 gap-4 py-4">
-              <div className="space-y-2">
-                <Label>Full Name</Label>
-                <Input 
-                  placeholder="John Doe" 
-                  className="bg-white/5 border-white/10"
-                  value={newMember.name}
-                  onChange={(e) => setNewMember({...newMember, name: e.target.value})}
-                />
+            
+            <div className="space-y-4 py-4">
+              {formError && (
+                <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 py-2">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription className="text-[10px] font-black uppercase">{formError}</AlertDescription>
+                </Alert>
+              )}
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Member Name</Label>
+                  <Input 
+                    placeholder="Full Name" 
+                    className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                    value={newMember.name}
+                    onChange={(e) => setNewMember({...newMember, name: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Phone Number</Label>
+                  <Input 
+                    placeholder="+1 (555) 000-0000" 
+                    className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                    value={newMember.phone}
+                    onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Age</Label>
+                  <Input 
+                    type="number"
+                    placeholder="25" 
+                    className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                    value={newMember.age}
+                    onChange={(e) => setNewMember({...newMember, age: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Expiry Date</Label>
+                  <Input 
+                    type="date" 
+                    className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                    value={newMember.expiryDate}
+                    onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input 
-                  type="email" 
-                  placeholder="john@example.com" 
-                  className="bg-white/5 border-white/10"
-                  value={newMember.email}
-                  onChange={(e) => setNewMember({...newMember, email: e.target.value})}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Membership Type</Label>
+
+              <div className="space-y-1.5">
+                <Label className="text-[10px] uppercase font-black text-muted-foreground">Membership Plan</Label>
                 <Select value={newMember.type} onValueChange={(val) => setNewMember({...newMember, type: val})}>
-                  <SelectTrigger className="bg-white/5 border-white/10">
+                  <SelectTrigger className="bg-white/5 border-white/10 h-11">
                     <SelectValue placeholder="Select Plan" />
                   </SelectTrigger>
                   <SelectContent className="glass-card">
-                    <SelectItem value="Basic">Basic</SelectItem>
-                    <SelectItem value="Premium">Premium</SelectItem>
-                    <SelectItem value="Gold">Gold</SelectItem>
+                    <SelectItem value="Basic">Basic Access</SelectItem>
+                    <SelectItem value="Premium">Elite Premium</SelectItem>
+                    <SelectItem value="Gold">Immortal Gold</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label>Expiry Date</Label>
-                <Input 
-                  type="date" 
-                  className="bg-white/5 border-white/10"
-                  value={newMember.expiryDate}
-                  onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
-                />
-              </div>
-              <div className="col-span-2 space-y-2">
-                <Label className="text-primary">Auto-Generated API Security Key</Label>
-                <div className="flex gap-2">
-                  <Input 
-                    readOnly
-                    className="bg-primary/5 border-primary/20 text-primary font-mono font-bold"
-                    value={newMember.apiKey}
-                  />
-                  <Button variant="outline" size="icon" onClick={() => setNewMember(p => ({...p, apiKey: generateApiKey()}))} className="border-white/10 hover:bg-white/5">
-                    <Sparkles className="w-4 h-4 text-primary" />
-                  </Button>
+
+              <Button 
+                onClick={handleGenerateKey}
+                className="w-full bg-primary text-primary-foreground font-black uppercase tracking-tighter h-12 shadow-[0_0_20px_rgba(134,204,36,0.3)] hover:brightness-110 transition-all"
+              >
+                Generate API Key
+              </Button>
+
+              {newMember.apiKey && (
+                <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 animate-in zoom-in-95 duration-300">
+                  <p className="text-[10px] font-black uppercase text-primary tracking-widest mb-2">API Credential Result</p>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-lg font-mono font-black text-foreground">{newMember.apiKey}</p>
+                      <p className="text-[10px] text-muted-foreground font-bold">EXPIRES: {newMember.expiryDate}</p>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="text-primary hover:bg-primary/10"
+                      onClick={() => handleCopyKey(newMember.apiKey, 'new')}
+                    >
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setIsAdding(false)} className="hover:bg-white/5">Cancel</Button>
-              <Button className="gradient-button" onClick={handleAddMember}>Save & Activate</Button>
+            
+            <DialogFooter className="gap-2">
+              <Button variant="ghost" onClick={() => setIsAdding(false)} className="hover:bg-white/5 font-black uppercase text-xs">Cancel</Button>
+              <Button 
+                className="gradient-button px-8" 
+                onClick={handleSaveMember}
+                disabled={!newMember.apiKey}
+              >
+                Save & Activate
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -298,13 +376,15 @@ export default function AdminMembersPage() {
                           </Avatar>
                           <div>
                             <p className="font-semibold text-foreground text-sm">{member.name}</p>
-                            <p className="text-[10px] text-muted-foreground font-mono">{member.id}</p>
+                            <p className="text-[10px] text-muted-foreground font-mono">ID: {member.id} • AGE: {member.age}</p>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <code className="text-[10px] bg-primary/5 text-primary px-2 py-1 rounded border border-primary/20">{member.apiKey}</code>
+                          <code className="text-[10px] bg-primary/5 text-primary px-2 py-1 rounded border border-primary/20 font-mono font-bold tracking-tight">
+                            {member.apiKey}
+                          </code>
                           <Button 
                             variant="ghost" 
                             size="icon" 
@@ -339,14 +419,14 @@ export default function AdminMembersPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="glass-card border-white/10">
-                            <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px]">
+                            <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px] py-2.5">
                               <Edit2 className="w-4 h-4" /> Edit Profile
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px]">
+                            <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px] py-2.5">
                               <Key className="w-4 h-4" /> Reset API Key
                             </DropdownMenuItem>
                             <DropdownMenuItem 
-                              className="cursor-pointer text-rose-500 focus:text-rose-500 gap-2 font-bold uppercase text-[10px]"
+                              className="cursor-pointer text-rose-500 focus:text-rose-500 gap-2 font-bold uppercase text-[10px] py-2.5"
                               onClick={() => handleDeleteMember(member.id)}
                             >
                               <Trash2 className="w-4 h-4" /> Revoke Access
@@ -356,6 +436,13 @@ export default function AdminMembersPage() {
                       </TableCell>
                     </TableRow>
                   ))}
+                  {filteredMembers.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-20 text-muted-foreground italic uppercase text-xs">
+                        No members found in registry
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </CardContent>
@@ -394,6 +481,12 @@ export default function AdminMembersPage() {
                   </div>
                 ))
               )}
+              {!isAiLoading && (!recommendations || recommendations.recommendations.length === 0) && (
+                <div className="text-center py-10 opacity-50">
+                  <UserCheck className="w-10 h-10 mx-auto mb-2 text-muted-foreground" />
+                  <p className="text-[10px] uppercase font-black">All members optimized</p>
+                </div>
+              )}
               <Button 
                 variant="outline" 
                 className="w-full text-[10px] h-9 border-primary/20 hover:bg-primary/20 text-primary mt-2 font-black uppercase tracking-widest"
@@ -409,3 +502,4 @@ export default function AdminMembersPage() {
     </div>
   );
 }
+

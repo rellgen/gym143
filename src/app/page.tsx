@@ -36,11 +36,16 @@ export default function LoginPage() {
     const members = registry ? JSON.parse(registry) : [];
     
     setTimeout(() => {
-      // Logic: Search for member by API Key
+      // Logic: Search for member by API Key (Exact Match)
       const member = members.find((m: any) => m.apiKey === apiKey);
 
       if (member) {
-        if (member.status === 'Active') {
+        // Double check status based on current date
+        const expiry = new Date(member.expiryDate);
+        const today = new Date();
+        const isActive = expiry > today;
+
+        if (isActive) {
           setSuccess(true);
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
@@ -48,11 +53,12 @@ export default function LoginPage() {
             membershipPlan: member.type,
             expiryDate: member.expiryDate,
             joinDate: member.startDate,
-            id: member.id
+            id: member.id,
+            age: member.age
           }));
           setTimeout(() => router.push('/dashboard'), 1500);
         } else {
-          setError(`Membership ${member.status}. Please visit the front desk for renewal.`);
+          setError(`Membership EXPIRED. Key blocked. Please visit the front desk for renewal.`);
           setIsLoading(false);
         }
       } else {
@@ -88,15 +94,15 @@ export default function LoginPage() {
       <div className="absolute top-6 right-6 z-50">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" className="rounded-full border-white/10 bg-white/5 hover:bg-white/10">
+            <Button variant="outline" size="icon" className="rounded-full border-white/10 bg-white/5 hover:bg-white/10 shadow-[0_0_15px_rgba(134,204,36,0.1)]">
               <Menu className="w-5 h-5 text-primary" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="glass-card border-white/10 w-48">
-            <DropdownMenuItem onClick={() => { setView('client'); setError(null); }} className="cursor-pointer gap-2 py-3 font-bold uppercase text-[10px] tracking-widest">
-              <Key className="w-4 h-4" /> Member Portal
+          <DropdownMenuContent align="end" className="glass-card border-white/10 w-48 p-1">
+            <DropdownMenuItem onClick={() => { setView('client'); setError(null); }} className="cursor-pointer gap-2 py-3 font-bold uppercase text-[10px] tracking-widest rounded-xl hover:bg-primary/10">
+              <Key className="w-4 h-4 text-primary" /> Member Portal
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => { setView('admin'); setError(null); }} className="cursor-pointer gap-2 py-3 font-bold uppercase text-[10px] tracking-widest text-primary">
+            <DropdownMenuItem onClick={() => { setView('admin'); setError(null); }} className="cursor-pointer gap-2 py-3 font-bold uppercase text-[10px] tracking-widest text-primary rounded-xl hover:bg-primary/10">
               <ShieldCheck className="w-4 h-4" /> Admin Panel
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -142,7 +148,7 @@ export default function LoginPage() {
                     <Input 
                       id="apiKey" 
                       type="password" 
-                      placeholder="e.g. GYM-9X4K2A-8B7C" 
+                      placeholder="e.g. GYM-X8K2L9Q" 
                       className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all font-mono"
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
