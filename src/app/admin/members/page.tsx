@@ -57,7 +57,7 @@ import { getMemberEngagementRecommendations, MemberEngagementRecommendationsOutp
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection } from "@/firebase";
-import { collection, addDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, addDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
 
@@ -86,13 +86,12 @@ export default function AdminMembersPage() {
     phone: "",
     age: "",
     type: "Basic",
-    startDate: new Date().toISOString().split('T')[0],
-    expiryDate: "",
+    expiry: "",
     apiKey: ""
   });
 
   const filteredMembers = members.filter(m => 
-    m.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    m.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
     m.apiKey?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -103,14 +102,14 @@ export default function AdminMembersPage() {
       const data = {
         members: members.map(m => {
           const today = new Date();
-          const expiry = new Date(m.expiryDate);
-          const diffDays = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+          const expiryDate = new Date(m.expiry);
+          const diffDays = Math.ceil((expiryDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
           
           return {
             id: m.id,
             name: m.name,
             membershipType: m.type,
-            lastAttendanceDate: m.lastSeen || m.startDate,
+            lastAttendanceDate: m.lastSeen || "",
             membershipExpiryDaysRemaining: diffDays
           };
         })
@@ -131,7 +130,7 @@ export default function AdminMembersPage() {
   }, [members.length, isMembersLoading]);
 
   const handleGenerateKey = () => {
-    if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiryDate) {
+    if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiry) {
       setFormError("Please fill all fields (Name, Phone, Age, Expiry) before generating API Key");
       return;
     }
@@ -145,13 +144,14 @@ export default function AdminMembersPage() {
       return;
     }
 
-    const expiry = new Date(newMember.expiryDate);
+    const expiryDate = new Date(newMember.expiry);
     const today = new Date();
-    const isActive = expiry > today;
+    const isActive = expiryDate > today;
 
     const memberData = {
       ...newMember,
       status: isActive ? "Active" : "Expired",
+      createdAt: serverTimestamp(),
       lastSeen: new Date().toISOString().split('T')[0]
     };
 
@@ -176,8 +176,7 @@ export default function AdminMembersPage() {
       phone: "",
       age: "",
       type: "Basic",
-      startDate: new Date().toISOString().split('T')[0],
-      expiryDate: "",
+      expiry: "",
       apiKey: ""
     });
     setFormError(null);
@@ -237,7 +236,7 @@ export default function AdminMembersPage() {
             <DialogHeader>
               <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Gym Member Add</DialogTitle>
               <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                Follow the 5-step process to generate credentials
+                Follow the sequential process to generate credentials
               </DialogDescription>
             </DialogHeader>
             
@@ -284,8 +283,8 @@ export default function AdminMembersPage() {
                     <Input 
                       type="date" 
                       className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
-                      value={newMember.expiryDate}
-                      onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
+                      value={newMember.expiry}
+                      onChange={(e) => setNewMember({...newMember, expiry: e.target.value})}
                     />
                   </div>
                 </div>
@@ -317,7 +316,7 @@ export default function AdminMembersPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-lg font-mono font-black text-foreground">{newMember.apiKey}</p>
-                        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">EXPIRES: {newMember.expiryDate}</p>
+                        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">EXPIRES: {newMember.expiry}</p>
                       </div>
                       <Button 
                         variant="ghost" 
@@ -381,16 +380,16 @@ export default function AdminMembersPage() {
                   <TableBody>
                     {filteredMembers.map((member) => {
                       const today = new Date();
-                      const expiry = new Date(member.expiryDate);
-                      const isActive = expiry > today;
+                      const expiryDate = new Date(member.expiry);
+                      const isActive = expiryDate > today;
                       
                       return (
                         <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group transition-colors">
                           <TableCell>
                             <div className="flex items-center gap-3">
                               <Avatar className="w-10 h-10 border border-white/10 group-hover:border-primary transition-colors">
-                                <AvatarImage src={member.avatar || `https://picsum.photos/seed/${member.id}/100/100`} />
-                                <AvatarFallback className="bg-primary/10 text-primary font-bold">{member.name.substring(0, 2)}</AvatarFallback>
+                                <AvatarImage src={`https://picsum.photos/seed/${member.id}/100/100`} />
+                                <AvatarFallback className="bg-primary/10 text-primary font-bold">{member.name?.substring(0, 2)}</AvatarFallback>
                               </Avatar>
                               <div>
                                 <p className="font-semibold text-foreground text-sm">{member.name}</p>

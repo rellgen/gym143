@@ -37,7 +37,6 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Normalize the API Key for verification (Trim and Uppercase to match generation)
     const normalizedKey = apiKey.trim().toUpperCase();
     
     try {
@@ -48,8 +47,14 @@ export default function LoginPage() {
         const memberDoc = querySnapshot.docs[0];
         const member = memberDoc.data();
         
-        const expiryDate = member.expiryDate || member.expiry; // Handle both schemas
-        const expiry = new Date(expiryDate);
+        const expiryDateStr = member.expiry;
+        if (!expiryDateStr) {
+          setError('ERROR: Membership data corrupted. Contact HQ.');
+          setIsLoading(false);
+          return;
+        }
+
+        const expiry = new Date(expiryDateStr);
         const today = new Date();
         const isActive = expiry > today;
 
@@ -59,19 +64,20 @@ export default function LoginPage() {
             role: 'member',
             userName: member.name,
             membershipPlan: member.type || "Standard",
-            expiryDate: expiryDate,
-            phone: member.phone,
+            expiryDate: expiryDateStr,
+            phone: member.phone || "N/A",
             id: memberDoc.id,
           }));
           setTimeout(() => router.push('/dashboard'), 1000);
         } else {
-          setError(`ACCESS BLOCKED: Membership for ${member.name} expired on ${expiryDate}. Please renew.`);
+          setError(`ACCESS BLOCKED: Membership for ${member.name} expired on ${expiryDateStr}. Please renew at the HQ.`);
         }
       } else {
-        setError('Invalid API Key. No matching member found in the database. Ensure the key is entered exactly as generated (e.g., GYM-XXXXXX).');
+        setError('Invalid API Key. No matching member found. Ensure you are using the exact key provided (e.g., GYM-XXXXXXXX).');
       }
     } catch (err) {
-      setError('Cloud connection failed. Please check your registry status and try again.');
+      console.error(err);
+      setError('Cloud connection failed. Please check your network and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -208,7 +214,7 @@ export default function LoginPage() {
             {error && (
               <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 animate-in fade-in slide-in-from-top-2">
                 <AlertCircle className="h-4 w-4" />
-                <AlertDescription className="text-xs font-bold">{error}</AlertDescription>
+                <AlertDescription className="text-xs font-bold text-destructive-foreground">{error}</AlertDescription>
               </Alert>
             )}
 
