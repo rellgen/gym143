@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -6,17 +7,26 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dumbbell, Key, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Dumbbell, Key, AlertCircle, CheckCircle2, Loader2, Menu, ShieldCheck, Mail, Lock } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [view, setView] = useState<'client' | 'admin'>('client');
   const [apiKey, setApiKey] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleClientLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
@@ -25,8 +35,8 @@ export default function LoginPage() {
     setTimeout(() => {
       if (apiKey === 'GYM-123-ABC') {
         setSuccess(true);
-        // Store session info (mock)
         localStorage.setItem('user_session', JSON.stringify({
+          role: 'member',
           userName: "Rahul",
           membershipPlan: "Gold",
           expiryDate: "2026-12-10",
@@ -34,14 +44,54 @@ export default function LoginPage() {
         }));
         setTimeout(() => router.push('/dashboard'), 1500);
       } else {
-        setError('Invalid API Key. Please check your credentials and try again.');
+        setError('Invalid API Key. Please check your credentials.');
         setIsLoading(false);
       }
-    }, 2000);
+    }, 1500);
+  };
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+    
+    // Simulate Admin verification
+    setTimeout(() => {
+      if (email === 'admin@fitadmin.com' && password === 'admin123') {
+        setSuccess(true);
+        localStorage.setItem('user_session', JSON.stringify({
+          role: 'admin',
+          userName: "Admin User",
+        }));
+        setTimeout(() => router.push('/admin/dashboard'), 1500);
+      } else {
+        setError('Invalid Admin credentials.');
+        setIsLoading(false);
+      }
+    }, 1500);
   };
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background relative overflow-hidden font-body">
+      {/* Top Menu for Admin Panel */}
+      <div className="absolute top-6 right-6 z-50">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" className="rounded-full border-white/10 bg-white/5 hover:bg-white/10">
+              <Menu className="w-5 h-5 text-primary" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="glass-card border-white/10 w-48">
+            <DropdownMenuItem onClick={() => { setView('client'); setError(null); }} className="cursor-pointer gap-2 py-3 font-bold uppercase text-[10px] tracking-widest">
+              <Key className="w-4 h-4" /> Member Portal
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => { setView('admin'); setError(null); }} className="cursor-pointer gap-2 py-3 font-bold uppercase text-[10px] tracking-widest text-primary">
+              <ShieldCheck className="w-4 h-4" /> Admin Panel
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
       {/* Neon Glow background elements */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[160px]" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accent/5 rounded-full blur-[160px]" />
@@ -52,77 +102,101 @@ export default function LoginPage() {
             <Dumbbell className="w-12 h-12 text-primary" />
           </div>
           <h1 className="text-4xl font-headline font-black text-foreground tracking-tighter text-neon">CORE<span className="text-primary">FORCE</span></h1>
-          <p className="text-muted-foreground mt-2 font-medium tracking-widest uppercase text-[10px]">Elite Gym Member Access</p>
+          <p className="text-muted-foreground mt-2 font-medium tracking-widest uppercase text-[10px]">
+            {view === 'admin' ? 'Restricted Admin Access' : 'Elite Gym Member Access'}
+          </p>
         </div>
 
         <Card className="glass-card shadow-2xl border-white/5 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
           
           <CardHeader className="space-y-1 pt-8">
-            <CardTitle className="text-2xl font-headline font-bold text-center">Member Login</CardTitle>
-            <CardDescription className="text-center">
-              Enter your personal API Key to access your dashboard
+            <CardTitle className="text-2xl font-headline font-bold text-center">
+              {view === 'admin' ? 'Admin Login' : 'Member Login'}
+            </CardTitle>
+            <CardDescription className="text-center text-xs">
+              {view === 'admin' 
+                ? 'Authorized personnel only. Enter your credentials.' 
+                : 'Enter your personal API Key to access your dashboard'}
             </CardDescription>
           </CardHeader>
           
           <CardContent className="pb-8 space-y-4">
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="apiKey" className="text-xs uppercase tracking-widest font-bold text-muted-foreground">API Security Key</Label>
-                <div className="relative">
-                  <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/60" />
-                  <Input 
-                    id="apiKey" 
-                    type="password" 
-                    placeholder="Enter Key (e.g. GYM-123-ABC)" 
-                    className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all placeholder:text-muted-foreground/30"
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              {error && (
-                <Alert variant="destructive" className="bg-destructive/10 border-destructive/20">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Login Failed</AlertTitle>
-                  <AlertDescription className="text-xs">{error}</AlertDescription>
-                </Alert>
-              )}
-
-              {success && (
-                <Alert className="bg-primary/10 border-primary/20 text-primary">
-                  <CheckCircle2 className="h-4 w-4 text-primary" />
-                  <AlertTitle>Authenticated</AlertTitle>
-                  <AlertDescription className="text-xs">Redirecting to your dashboard...</AlertDescription>
-                </Alert>
-              )}
-
-              <Button 
-                type="submit" 
-                className="w-full gradient-button h-12 mt-4 text-base" 
-                disabled={isLoading || success}
-              >
-                {isLoading ? (
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Verifying Access
+            {view === 'client' ? (
+              <form onSubmit={handleClientLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="apiKey" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">API Security Key</Label>
+                  <div className="relative">
+                    <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/60" />
+                    <Input 
+                      id="apiKey" 
+                      type="password" 
+                      placeholder="e.g. GYM-123-ABC" 
+                      className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all"
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      required
+                    />
                   </div>
-                ) : "Secure Sign In"}
-              </Button>
-            </form>
-            
-            <div className="pt-4 text-center">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                Don't have a key? Contact gym management
-              </p>
-            </div>
+                </div>
+                <Button type="submit" className="w-full gradient-button h-12 mt-4" disabled={isLoading || success}>
+                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Verify & Enter"}
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleAdminLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Admin Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/60" />
+                    <Input 
+                      id="email" 
+                      type="email" 
+                      placeholder="admin@fitadmin.com" 
+                      className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pass" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Password</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/60" />
+                    <Input 
+                      id="pass" 
+                      type="password" 
+                      placeholder="••••••••" 
+                      className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <Button type="submit" className="w-full bg-primary text-primary-foreground font-black uppercase tracking-widest h-12 mt-4 hover:brightness-110" disabled={isLoading || success}>
+                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Authorize Admin"}
+                </Button>
+              </form>
+            )}
+
+            {error && (
+              <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 animate-in fade-in slide-in-from-top-2">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-xs font-bold">{error}</AlertDescription>
+              </Alert>
+            )}
+
+            {success && (
+              <Alert className="bg-primary/10 border-primary/20 text-primary animate-in fade-in slide-in-from-top-2">
+                <CheckCircle2 className="h-4 w-4" />
+                <AlertTitle className="text-xs font-black uppercase">Success</AlertTitle>
+                <AlertDescription className="text-[10px] tracking-wide">Identity verified. Connecting to {view === 'admin' ? 'HQ' : 'Hub'}...</AlertDescription>
+              </Alert>
+            )}
           </CardContent>
         </Card>
-        
-        <p className="text-center text-[10px] text-muted-foreground/40 mt-12 uppercase tracking-[0.2em]">
-          &copy; {new Date().getFullYear()} COREFORCE ATHLETICS. POWERED BY FITADMIN.
-        </p>
       </div>
     </div>
   );
