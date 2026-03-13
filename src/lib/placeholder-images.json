@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "gym-logo",
+      "description": "Professional modern gym logo",
+      "imageUrl": "https://picsum.photos/seed/fitadmin-logo/200/200",
+      "imageHint": "gym logo"
+    },
+    {
+      "id": "member-avatar-1",
+      "description": "Gym member profile photo 1",
+      "imageUrl": "https://picsum.photos/seed/member1/400/400",
+      "imageHint": "person workout"
+    },
+    {
+      "id": "member-avatar-2",
+      "description": "Gym member profile photo 2",
+      "imageUrl": "https://picsum.photos/seed/member2/400/400",
+      "imageHint": "fitness person"
+    },
+    {
+      "id": "login-bg",
+      "description": "Dark gym atmosphere background",
+      "imageUrl": "https://picsum.photos/seed/gymdark/1920/1080",
+      "imageHint": "dark gym"
+    }
+  ]
 }
