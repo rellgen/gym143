@@ -14,7 +14,9 @@ import {
   Calendar,
   Sparkles,
   UserCheck,
-  ChevronRight
+  Key,
+  Copy,
+  Check
 } from "lucide-react";
 import { 
   Table, 
@@ -54,33 +56,54 @@ import {
 } from "@/components/ui/select";
 import { getMemberEngagementRecommendations, MemberEngagementRecommendationsOutput } from "@/ai/flows/member-engagement-recommendations-flow";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+
+const generateApiKey = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const segment = (len: number) => Array.from({length: len}, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
+  return `GYM-${segment(6)}-${segment(4)}`;
+};
 
 const initialMembers = [
-  { id: "M001", name: "Sarah Jenkins", email: "sarah@example.com", phone: "+1 555-0101", type: "Premium", startDate: "2023-11-15", expiryDate: "2024-11-15", status: "Active", avatar: "https://picsum.photos/seed/m1/100/100", expiryDays: 240, lastSeen: "2024-05-18" },
-  { id: "M002", name: "David Wilson", email: "david@example.com", phone: "+1 555-0102", type: "Basic", startDate: "2024-01-10", expiryDate: "2024-06-10", status: "Active", avatar: "https://picsum.photos/seed/m2/100/100", expiryDays: 15, lastSeen: "2024-05-20" },
-  { id: "M003", name: "Michael Brown", email: "michael@example.com", phone: "+1 555-0103", type: "Gold", startDate: "2023-05-20", expiryDate: "2024-05-20", status: "Expiring", avatar: "https://picsum.photos/seed/m3/100/100", expiryDays: 1, lastSeen: "2024-04-15" },
+  { id: "M001", name: "Sarah Jenkins", email: "sarah@example.com", phone: "+1 555-0101", type: "Premium", startDate: "2023-11-15", expiryDate: "2024-11-15", status: "Active", apiKey: "GYM-X92KD4-A8B7", avatar: "https://picsum.photos/seed/m1/100/100", expiryDays: 240, lastSeen: "2024-05-18" },
+  { id: "M002", name: "David Wilson", email: "david@example.com", phone: "+1 555-0102", type: "Basic", startDate: "2024-01-10", expiryDate: "2024-06-10", status: "Active", apiKey: "GYM-K4H7D2-9Z1X", avatar: "https://picsum.photos/seed/m2/100/100", expiryDays: 15, lastSeen: "2024-05-20" },
+  { id: "M003", name: "Michael Brown", email: "michael@example.com", phone: "+1 555-0103", type: "Gold", startDate: "2023-05-20", expiryDate: "2024-05-20", status: "Expiring", apiKey: "GYM-A8X2K9-CF02", avatar: "https://picsum.photos/seed/m3/100/100", expiryDays: 1, lastSeen: "2024-04-15" },
 ];
 
 export default function AdminMembersPage() {
+  const { toast } = useToast();
   const [members, setMembers] = useState(initialMembers);
   const [searchTerm, setSearchTerm] = useState("");
   const [recommendations, setRecommendations] = useState<MemberEngagementRecommendationsOutput | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Form State
   const [newMember, setNewMember] = useState({
     name: "",
     email: "",
     phone: "",
     type: "Basic",
     startDate: new Date().toISOString().split('T')[0],
-    expiryDate: ""
+    expiryDate: "",
+    apiKey: ""
   });
+
+  useEffect(() => {
+    // Sync with localStorage for the login page to use
+    localStorage.setItem('gym_member_registry', JSON.stringify(members));
+  }, [members]);
+
+  useEffect(() => {
+    if (isAdding) {
+      setNewMember(prev => ({ ...prev, apiKey: generateApiKey() }));
+    }
+  }, [isAdding]);
 
   const filteredMembers = members.filter(m => 
     m.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    m.id.toLowerCase().includes(searchTerm.toLowerCase())
+    m.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    m.apiKey.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const fetchRecommendations = async () => {
@@ -110,23 +133,42 @@ export default function AdminMembersPage() {
 
   const handleAddMember = () => {
     const id = `M00${members.length + 1}`;
+    const expiry = new Date(newMember.expiryDate);
+    const today = new Date();
+    const expiryDays = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
     const memberToAdd = {
       ...newMember,
       id,
-      status: "Active",
+      status: expiryDays > 0 ? "Active" : "Expired",
       avatar: `https://picsum.photos/seed/${id}/100/100`,
-      expiryDays: 30, // Mock
+      expiryDays,
       lastSeen: new Date().toISOString().split('T')[0]
     };
     setMembers([...members, memberToAdd]);
     setIsAdding(false);
+    toast({
+      title: "Member Enrolled",
+      description: `New security key generated for ${newMember.name}`,
+    });
     setNewMember({
       name: "",
       email: "",
       phone: "",
       type: "Basic",
       startDate: new Date().toISOString().split('T')[0],
-      expiryDate: ""
+      expiryDate: "",
+      apiKey: ""
+    });
+  };
+
+  const handleCopyKey = (key: string, id: string) => {
+    navigator.clipboard.writeText(key);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+    toast({
+      title: "Key Copied",
+      description: "API Security Key saved to clipboard",
     });
   };
 
@@ -139,7 +181,7 @@ export default function AdminMembersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter">Member <span className="text-primary">Registry</span></h1>
-          <p className="text-muted-foreground mt-1">HQ Centralized Membership Management Database</p>
+          <p className="text-muted-foreground mt-1">HQ Centralized Membership & API Access Management</p>
         </div>
         
         <Dialog open={isAdding} onOpenChange={setIsAdding}>
@@ -150,8 +192,8 @@ export default function AdminMembersPage() {
           </DialogTrigger>
           <DialogContent className="glass-card border-white/10 sm:max-w-[600px]">
             <DialogHeader>
-              <DialogTitle>Add Member Profile</DialogTitle>
-              <DialogDescription>Create a new centralized membership record.</DialogDescription>
+              <DialogTitle>Enroll New Member</DialogTitle>
+              <DialogDescription>Create a profile and generate an access API key.</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-2 gap-4 py-4">
               <div className="space-y-2">
@@ -174,15 +216,6 @@ export default function AdminMembersPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Phone Number</Label>
-                <Input 
-                  placeholder="+1 (555) 000-0000" 
-                  className="bg-white/5 border-white/10"
-                  value={newMember.phone}
-                  onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
-                />
-              </div>
-              <div className="space-y-2">
                 <Label>Membership Type</Label>
                 <Select value={newMember.type} onValueChange={(val) => setNewMember({...newMember, type: val})}>
                   <SelectTrigger className="bg-white/5 border-white/10">
@@ -196,15 +229,6 @@ export default function AdminMembersPage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Join Date</Label>
-                <Input 
-                  type="date" 
-                  className="bg-white/5 border-white/10" 
-                  value={newMember.startDate}
-                  onChange={(e) => setNewMember({...newMember, startDate: e.target.value})}
-                />
-              </div>
-              <div className="space-y-2">
                 <Label>Expiry Date</Label>
                 <Input 
                   type="date" 
@@ -213,10 +237,23 @@ export default function AdminMembersPage() {
                   onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
                 />
               </div>
+              <div className="col-span-2 space-y-2">
+                <Label className="text-primary">Auto-Generated API Security Key</Label>
+                <div className="flex gap-2">
+                  <Input 
+                    readOnly
+                    className="bg-primary/5 border-primary/20 text-primary font-mono font-bold"
+                    value={newMember.apiKey}
+                  />
+                  <Button variant="outline" size="icon" onClick={() => setNewMember(p => ({...p, apiKey: generateApiKey()}))} className="border-white/10 hover:bg-white/5">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                  </Button>
+                </div>
+              </div>
             </div>
             <DialogFooter>
               <Button variant="ghost" onClick={() => setIsAdding(false)} className="hover:bg-white/5">Cancel</Button>
-              <Button className="gradient-button" onClick={handleAddMember}>Save Member</Button>
+              <Button className="gradient-button" onClick={handleAddMember}>Save & Activate</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -229,7 +266,7 @@ export default function AdminMembersPage() {
               <div className="relative w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search by name, email or ID..." 
+                  placeholder="Search by name, key or ID..." 
                   className="pl-10 bg-white/5 border-white/10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -243,10 +280,9 @@ export default function AdminMembersPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Member Details</TableHead>
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">ID</TableHead>
+                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Member</TableHead>
+                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Security Key</TableHead>
                     <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Plan</TableHead>
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Expiry</TableHead>
                     <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Status</TableHead>
                     <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px]">Actions</TableHead>
                   </TableRow>
@@ -261,29 +297,35 @@ export default function AdminMembersPage() {
                             <AvatarFallback className="bg-primary/10 text-primary font-bold">{member.name.substring(0, 2)}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="font-semibold text-foreground">{member.name}</p>
-                            <p className="text-[10px] text-muted-foreground font-mono">{member.email}</p>
+                            <p className="font-semibold text-foreground text-sm">{member.name}</p>
+                            <p className="text-[10px] text-muted-foreground font-mono">{member.id}</p>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="font-mono text-[10px] text-primary">{member.id}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <code className="text-[10px] bg-primary/5 text-primary px-2 py-1 rounded border border-primary/20">{member.apiKey}</code>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-6 w-6 hover:bg-primary/10 text-primary"
+                            onClick={() => handleCopyKey(member.apiKey, member.id)}
+                          >
+                            {copiedId === member.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                          </Button>
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="font-bold text-[10px] bg-white/5 border-white/10">
                           {member.type}
                         </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5 text-primary" />
-                          {member.expiryDate}
-                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge 
                           className={cn(
                             "font-black text-[10px] uppercase",
                             member.status === 'Active' ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : 
-                            "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                            "bg-rose-500/10 text-rose-500 border-rose-500/20"
                           )}
                         >
                           {member.status}
@@ -301,13 +343,13 @@ export default function AdminMembersPage() {
                               <Edit2 className="w-4 h-4" /> Edit Profile
                             </DropdownMenuItem>
                             <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px]">
-                              <Calendar className="w-4 h-4" /> Attendance Log
+                              <Key className="w-4 h-4" /> Reset API Key
                             </DropdownMenuItem>
                             <DropdownMenuItem 
                               className="cursor-pointer text-rose-500 focus:text-rose-500 gap-2 font-bold uppercase text-[10px]"
                               onClick={() => handleDeleteMember(member.id)}
                             >
-                              <Trash2 className="w-4 h-4" /> Delete Member
+                              <Trash2 className="w-4 h-4" /> Revoke Access
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -349,11 +391,6 @@ export default function AdminMembersPage() {
                     <p className="text-[10px] text-muted-foreground leading-relaxed italic">
                       "{rec.recommendation}"
                     </p>
-                    <div className="mt-2 flex gap-2">
-                      <Button variant="ghost" size="sm" className="h-7 text-[9px] px-2 text-primary hover:bg-primary/10 font-black uppercase">
-                        <Mail className="w-3 h-3 mr-1" /> Contact
-                      </Button>
-                    </div>
                   </div>
                 ))
               )}

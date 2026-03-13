@@ -31,20 +31,32 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Simulate API verification
+    // Check against current member registry in localStorage
+    const registry = localStorage.getItem('gym_member_registry');
+    const members = registry ? JSON.parse(registry) : [];
+    
     setTimeout(() => {
-      if (apiKey === 'GYM-123-ABC') {
-        setSuccess(true);
-        localStorage.setItem('user_session', JSON.stringify({
-          role: 'member',
-          userName: "Rahul",
-          membershipPlan: "Gold",
-          expiryDate: "2026-12-10",
-          joinDate: "2024-05-15"
-        }));
-        setTimeout(() => router.push('/dashboard'), 1500);
+      // Logic: Search for member by API Key
+      const member = members.find((m: any) => m.apiKey === apiKey);
+
+      if (member) {
+        if (member.status === 'Active') {
+          setSuccess(true);
+          localStorage.setItem('user_session', JSON.stringify({
+            role: 'member',
+            userName: member.name,
+            membershipPlan: member.type,
+            expiryDate: member.expiryDate,
+            joinDate: member.startDate,
+            id: member.id
+          }));
+          setTimeout(() => router.push('/dashboard'), 1500);
+        } else {
+          setError(`Membership ${member.status}. Please visit the front desk for renewal.`);
+          setIsLoading(false);
+        }
       } else {
-        setError('Invalid API Key. Please check your credentials.');
+        setError('Invalid API Key. Unauthorized access detected.');
         setIsLoading(false);
       }
     }, 1500);
@@ -55,7 +67,6 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Updated credentials as per request
     setTimeout(() => {
       if (email === 'gymadmin07@gmail.com' && password === 'Gyamadmin101') {
         setSuccess(true);
@@ -101,7 +112,7 @@ export default function LoginPage() {
           <div className="p-4 bg-primary/10 rounded-3xl mb-4 border border-primary/20 shadow-[0_0_30px_rgba(134,204,36,0.2)]">
             <Dumbbell className="w-12 h-12 text-primary" />
           </div>
-          <h1 className="text-4xl font-headline font-black text-foreground tracking-tighter text-neon">CORE<span className="text-primary">FORCE</span></h1>
+          <h1 className="text-4xl font-headline font-black text-foreground tracking-tighter text-neon uppercase italic">CORE<span className="text-primary">FORCE</span></h1>
           <p className="text-muted-foreground mt-2 font-medium tracking-widest uppercase text-[10px]">
             {view === 'admin' ? 'Restricted Admin Access' : 'Elite Gym Member Access'}
           </p>
@@ -131,8 +142,8 @@ export default function LoginPage() {
                     <Input 
                       id="apiKey" 
                       type="password" 
-                      placeholder="e.g. GYM-123-ABC" 
-                      className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all"
+                      placeholder="e.g. GYM-9X4K2A-8B7C" 
+                      className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all font-mono"
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
                       required

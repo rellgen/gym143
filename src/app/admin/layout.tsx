@@ -11,7 +11,8 @@ import {
   LayoutDashboard,
   Bell,
   ShieldCheck,
-  CreditCard
+  CreditCard,
+  Key
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -37,9 +38,9 @@ export default function AdminLayout({
   const adminMenuItems = [
     { icon: LayoutDashboard, label: "HQ Dashboard", href: "/admin/dashboard" },
     { icon: Users, label: "Manage Members", href: "/admin/members" },
+    { icon: Key, label: "API Keys", href: "/admin/api-keys" },
     { icon: CreditCard, label: "Membership Plans", href: "/admin/plans" },
     { icon: BarChart3, label: "Revenue Stats", href: "/admin/analytics" },
-    { icon: Bell, label: "Alerts", href: "/admin/alerts" },
     { icon: Settings, label: "System Config", href: "/admin/settings" },
   ];
 
