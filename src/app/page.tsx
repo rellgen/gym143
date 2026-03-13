@@ -56,6 +56,7 @@ export default function LoginPage() {
             userName: member.name,
             membershipPlan: member.type,
             expiryDate: member.expiryDate,
+            phone: member.phone,
             id: memberDoc.id,
           }));
           setTimeout(() => router.push('/dashboard'), 1000);

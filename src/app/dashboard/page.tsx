@@ -10,7 +10,8 @@ import {
   Zap,
   TrendingUp,
   Clock,
-  Dumbbell
+  Dumbbell,
+  Phone
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +48,7 @@ export default function DashboardPage() {
             MEMBER <span className="text-primary">DASHBOARD</span>
           </h1>
           <p className="text-muted-foreground mt-1 flex items-center gap-2">
-            Status overview for <span className="text-foreground font-bold">{userData.userName}</span>
+            Identity overview for <span className="text-foreground font-bold">{userData.userName}</span>
           </p>
         </div>
         <div>
@@ -67,7 +68,6 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Core Info Cards */}
         <div className="grid grid-cols-1 gap-4">
           <Card className="glass-card border-none hover:neon-border transition-all duration-300">
             <CardContent className="p-8 flex items-center gap-6">
@@ -77,6 +77,18 @@ export default function DashboardPage() {
               <div>
                 <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Member Name</p>
                 <h3 className="text-2xl font-black">{userData.userName}</h3>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass-card border-none hover:neon-border transition-all duration-300">
+            <CardContent className="p-8 flex items-center gap-6">
+              <div className="p-4 bg-primary/10 rounded-2xl border border-primary/20">
+                <Phone className="w-8 h-8 text-primary" />
+              </div>
+              <div>
+                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Phone Number</p>
+                <h3 className="text-2xl font-black">{userData.phone || 'Not provided'}</h3>
               </div>
             </CardContent>
           </Card>
@@ -106,7 +118,6 @@ export default function DashboardPage() {
           </Card>
         </div>
 
-        {/* Status Callout Card */}
         <Card className={cn(
           "glass-card border-none flex flex-col justify-center items-center text-center p-12 relative overflow-hidden",
           status === "Active" ? "bg-emerald-500/5" : "bg-rose-500/5"
@@ -129,25 +140,6 @@ export default function DashboardPage() {
               : "Your membership plan has reached its limit. Please renew at the HQ desk."}
           </p>
         </Card>
-      </div>
-
-      {/* Grid of Coming Soon features */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 opacity-70 pt-8">
-        {[
-          { label: "Workout Routine", icon: Dumbbell, desc: "Personal architecture" },
-          { label: "Attendance History", icon: Clock, desc: "Track every session" },
-          { label: "Payment Registry", icon: TrendingUp, desc: "Invoices & Renewals" },
-        ].map((feat, idx) => (
-          <Card key={idx} className="glass-card border-dashed border-white/20 hover:border-primary/50 transition-all cursor-not-allowed group">
-            <CardContent className="p-6 flex flex-col items-center text-center">
-              <div className="p-3 bg-white/5 rounded-2xl mb-4 group-hover:bg-primary/10 transition-colors">
-                <feat.icon className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
-              </div>
-              <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{feat.label}</p>
-              <p className="text-[9px] text-muted-foreground/60 mt-1 uppercase font-bold tracking-tighter">Module Initializing</p>
-            </CardContent>
-          </Card>
-        ))}
       </div>
     </div>
   );
