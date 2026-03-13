@@ -66,6 +66,17 @@ export default function AdminMembersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [recommendations, setRecommendations] = useState<MemberEngagementRecommendationsOutput | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+
+  // Form State
+  const [newMember, setNewMember] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    type: "Basic",
+    startDate: new Date().toISOString().split('T')[0],
+    expiryDate: ""
+  });
 
   const filteredMembers = members.filter(m => 
     m.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -95,7 +106,33 @@ export default function AdminMembersPage() {
 
   useEffect(() => {
     fetchRecommendations();
-  }, []);
+  }, [members.length]);
+
+  const handleAddMember = () => {
+    const id = `M00${members.length + 1}`;
+    const memberToAdd = {
+      ...newMember,
+      id,
+      status: "Active",
+      avatar: `https://picsum.photos/seed/${id}/100/100`,
+      expiryDays: 30, // Mock
+      lastSeen: new Date().toISOString().split('T')[0]
+    };
+    setMembers([...members, memberToAdd]);
+    setIsAdding(false);
+    setNewMember({
+      name: "",
+      email: "",
+      phone: "",
+      type: "Basic",
+      startDate: new Date().toISOString().split('T')[0],
+      expiryDate: ""
+    });
+  };
+
+  const handleDeleteMember = (id: string) => {
+    setMembers(members.filter(m => m.id !== id));
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -105,7 +142,7 @@ export default function AdminMembersPage() {
           <p className="text-muted-foreground mt-1">HQ Centralized Membership Management Database</p>
         </div>
         
-        <Dialog>
+        <Dialog open={isAdding} onOpenChange={setIsAdding}>
           <DialogTrigger asChild>
             <Button className="gradient-button gap-2">
               <UserPlus className="w-4 h-4" /> Add New Member
@@ -119,41 +156,67 @@ export default function AdminMembersPage() {
             <div className="grid grid-cols-2 gap-4 py-4">
               <div className="space-y-2">
                 <Label>Full Name</Label>
-                <Input placeholder="John Doe" className="bg-white/5 border-white/10" />
+                <Input 
+                  placeholder="John Doe" 
+                  className="bg-white/5 border-white/10"
+                  value={newMember.name}
+                  onChange={(e) => setNewMember({...newMember, name: e.target.value})}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Email</Label>
-                <Input type="email" placeholder="john@example.com" className="bg-white/5 border-white/10" />
+                <Input 
+                  type="email" 
+                  placeholder="john@example.com" 
+                  className="bg-white/5 border-white/10"
+                  value={newMember.email}
+                  onChange={(e) => setNewMember({...newMember, email: e.target.value})}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Phone Number</Label>
-                <Input placeholder="+1 (555) 000-0000" className="bg-white/5 border-white/10" />
+                <Input 
+                  placeholder="+1 (555) 000-0000" 
+                  className="bg-white/5 border-white/10"
+                  value={newMember.phone}
+                  onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Membership Type</Label>
-                <Select>
+                <Select value={newMember.type} onValueChange={(val) => setNewMember({...newMember, type: val})}>
                   <SelectTrigger className="bg-white/5 border-white/10">
                     <SelectValue placeholder="Select Plan" />
                   </SelectTrigger>
                   <SelectContent className="glass-card">
-                    <SelectItem value="basic">Basic</SelectItem>
-                    <SelectItem value="premium">Premium</SelectItem>
-                    <SelectItem value="gold">Gold</SelectItem>
+                    <SelectItem value="Basic">Basic</SelectItem>
+                    <SelectItem value="Premium">Premium</SelectItem>
+                    <SelectItem value="Gold">Gold</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label>Join Date</Label>
-                <Input type="date" className="bg-white/5 border-white/10" />
+                <Input 
+                  type="date" 
+                  className="bg-white/5 border-white/10" 
+                  value={newMember.startDate}
+                  onChange={(e) => setNewMember({...newMember, startDate: e.target.value})}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Expiry Date</Label>
-                <Input type="date" className="bg-white/5 border-white/10" />
+                <Input 
+                  type="date" 
+                  className="bg-white/5 border-white/10"
+                  value={newMember.expiryDate}
+                  onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
+                />
               </div>
             </div>
             <DialogFooter>
-              <Button variant="ghost" className="hover:bg-white/5">Cancel</Button>
-              <Button className="gradient-button">Save Member</Button>
+              <Button variant="ghost" onClick={() => setIsAdding(false)} className="hover:bg-white/5">Cancel</Button>
+              <Button className="gradient-button" onClick={handleAddMember}>Save Member</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -240,7 +303,10 @@ export default function AdminMembersPage() {
                             <DropdownMenuItem className="cursor-pointer gap-2 font-bold uppercase text-[10px]">
                               <Calendar className="w-4 h-4" /> Attendance Log
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="cursor-pointer text-rose-500 focus:text-rose-500 gap-2 font-bold uppercase text-[10px]">
+                            <DropdownMenuItem 
+                              className="cursor-pointer text-rose-500 focus:text-rose-500 gap-2 font-bold uppercase text-[10px]"
+                              onClick={() => handleDeleteMember(member.id)}
+                            >
                               <Trash2 className="w-4 h-4" /> Delete Member
                             </DropdownMenuItem>
                           </DropdownMenuContent>

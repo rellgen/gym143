@@ -1,14 +1,13 @@
 
 "use client";
 
+import { useState } from "react";
 import { 
   Plus, 
-  CreditCard, 
   Check, 
   Edit2, 
   Trash2, 
   Clock, 
-  ShieldCheck,
   Zap
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -25,6 +24,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 const initialPlans = [
   { id: 1, name: "Monthly Elite", price: 99, duration: "30 Days", benefits: ["24/7 Access", "1 Free Trainer Session", "Locker Room Access"], popular: false },
@@ -34,6 +34,33 @@ const initialPlans = [
 ];
 
 export default function PlansManagementPage() {
+  const [plans, setPlans] = useState(initialPlans);
+  const [isAdding, setIsAdding] = useState(false);
+  const [newPlan, setNewPlan] = useState({
+    name: "",
+    price: "",
+    duration: "",
+    benefits: ""
+  });
+
+  const handleAddPlan = () => {
+    const planToAdd = {
+      id: plans.length + 1,
+      name: newPlan.name,
+      price: Number(newPlan.price),
+      duration: `${newPlan.duration} Days`,
+      benefits: newPlan.benefits.split('\n').filter(b => b.trim() !== ""),
+      popular: false
+    };
+    setPlans([...plans, planToAdd]);
+    setIsAdding(false);
+    setNewPlan({ name: "", price: "", duration: "", benefits: "" });
+  };
+
+  const handleDeletePlan = (id: number) => {
+    setPlans(plans.filter(p => p.id !== id));
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -44,7 +71,7 @@ export default function PlansManagementPage() {
           <p className="text-muted-foreground mt-1">Configure and manage membership tiers and pricing.</p>
         </div>
         
-        <Dialog>
+        <Dialog open={isAdding} onOpenChange={setIsAdding}>
           <DialogTrigger asChild>
             <Button className="gradient-button gap-2">
               <Plus className="w-4 h-4" /> Create New Plan
@@ -57,33 +84,55 @@ export default function PlansManagementPage() {
             <div className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label>Plan Name</Label>
-                <Input placeholder="e.g. Platinum Access" className="bg-white/5 border-white/10" />
+                <Input 
+                  placeholder="e.g. Platinum Access" 
+                  className="bg-white/5 border-white/10"
+                  value={newPlan.name}
+                  onChange={(e) => setNewPlan({...newPlan, name: e.target.value})}
+                />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Price ($)</Label>
-                  <Input type="number" placeholder="199" className="bg-white/5 border-white/10" />
+                  <Input 
+                    type="number" 
+                    placeholder="199" 
+                    className="bg-white/5 border-white/10" 
+                    value={newPlan.price}
+                    onChange={(e) => setNewPlan({...newPlan, price: e.target.value})}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Duration (Days)</Label>
-                  <Input type="number" placeholder="30" className="bg-white/5 border-white/10" />
+                  <Input 
+                    type="number" 
+                    placeholder="30" 
+                    className="bg-white/5 border-white/10"
+                    value={newPlan.duration}
+                    onChange={(e) => setNewPlan({...newPlan, duration: e.target.value})}
+                  />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label>Benefits (One per line)</Label>
-                <Textarea placeholder="24/7 Access&#10;Free Coaching" className="bg-white/5 border-white/10 min-h-[100px]" />
+                <Textarea 
+                  placeholder="24/7 Access&#10;Free Coaching" 
+                  className="bg-white/5 border-white/10 min-h-[100px]" 
+                  value={newPlan.benefits}
+                  onChange={(e) => setNewPlan({...newPlan, benefits: e.target.value})}
+                />
               </div>
             </div>
             <DialogFooter>
-              <Button variant="ghost">Cancel</Button>
-              <Button className="gradient-button">Deploy Plan</Button>
+              <Button variant="ghost" onClick={() => setIsAdding(false)}>Cancel</Button>
+              <Button className="gradient-button" onClick={handleAddPlan}>Deploy Plan</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {initialPlans.map((plan) => (
+        {plans.map((plan) => (
           <Card key={plan.id} className={cn(
             "glass-card border-none relative overflow-hidden group hover:neon-border transition-all duration-500",
             plan.popular ? "bg-primary/10 border-primary/20" : ""
@@ -122,7 +171,11 @@ export default function PlansManagementPage() {
                 <Button variant="outline" className="h-8 text-[10px] font-black uppercase border-white/5 hover:bg-white/5">
                   <Edit2 className="w-3 h-3 mr-2" /> Edit
                 </Button>
-                <Button variant="outline" className="h-8 text-[10px] font-black uppercase border-white/5 hover:bg-rose-500/10 hover:text-rose-500">
+                <Button 
+                  variant="outline" 
+                  className="h-8 text-[10px] font-black uppercase border-white/5 hover:bg-rose-500/10 hover:text-rose-500"
+                  onClick={() => handleDeletePlan(plan.id)}
+                >
                   <Trash2 className="w-3 h-3 mr-2" /> Kill
                 </Button>
               </div>
@@ -131,7 +184,7 @@ export default function PlansManagementPage() {
         ))}
       </div>
 
-      {/* Subscription Analytics Placeholder */}
+      {/* Subscription Analytics */}
       <Card className="glass-card border-none bg-primary/5">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>

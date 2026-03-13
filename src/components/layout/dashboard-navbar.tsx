@@ -1,3 +1,4 @@
+
 "use client";
 
 import { 
@@ -18,10 +19,18 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/avatar";
 import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
 
 export function DashboardNavbar() {
+  const router = useRouter();
+
+  const handleSignOut = () => {
+    localStorage.removeItem('user_session');
+    router.push('/');
+  };
+
   return (
     <header className="h-20 border-b border-white/5 px-4 md:px-8 flex items-center justify-between sticky top-0 z-50 bg-background/80 backdrop-blur-xl">
       <div className="flex items-center gap-4">
@@ -68,7 +77,10 @@ export function DashboardNavbar() {
               <Settings className="w-4 h-4" /> Settings
             </DropdownMenuItem>
             <DropdownMenuSeparator className="bg-white/5" />
-            <DropdownMenuItem className="cursor-pointer text-rose-500 focus:text-rose-500 focus:bg-rose-500/10 gap-3 rounded-xl py-3 font-bold text-xs uppercase transition-colors">
+            <DropdownMenuItem 
+              className="cursor-pointer text-rose-500 focus:text-rose-500 focus:bg-rose-500/10 gap-3 rounded-xl py-3 font-bold text-xs uppercase transition-colors"
+              onClick={handleSignOut}
+            >
               <LogOut className="w-4 h-4" /> Sign Out
             </DropdownMenuItem>
           </DropdownMenuContent>

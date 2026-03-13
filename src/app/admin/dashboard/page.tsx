@@ -25,7 +25,7 @@ import {
   ChartTooltipContent,
   type ChartConfig
 } from "@/components/ui/chart";
-import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer, Area, AreaChart, Line, LineChart, CartesianGrid } from "recharts";
+import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Area, AreaChart, Line, LineChart } from "recharts";
 import { cn } from "@/lib/utils";
 
 const growthData = [
