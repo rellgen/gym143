@@ -37,15 +37,19 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
+    // Normalize the API Key for verification (Trim and Uppercase to match generation)
+    const normalizedKey = apiKey.trim().toUpperCase();
+    
     try {
-      const q = query(collection(db, "members"), where("apiKey", "==", apiKey.trim()));
+      const q = query(collection(db, "members"), where("apiKey", "==", normalizedKey));
       const querySnapshot = await getDocs(q);
 
       if (!querySnapshot.empty) {
         const memberDoc = querySnapshot.docs[0];
         const member = memberDoc.data();
         
-        const expiry = new Date(member.expiryDate);
+        const expiryDate = member.expiryDate || member.expiry; // Handle both schemas
+        const expiry = new Date(expiryDate);
         const today = new Date();
         const isActive = expiry > today;
 
@@ -54,20 +58,20 @@ export default function LoginPage() {
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: member.name,
-            membershipPlan: member.type,
-            expiryDate: member.expiryDate,
+            membershipPlan: member.type || "Standard",
+            expiryDate: expiryDate,
             phone: member.phone,
             id: memberDoc.id,
           }));
           setTimeout(() => router.push('/dashboard'), 1000);
         } else {
-          setError(`ACCESS BLOCKED: Membership for ${member.name} expired on ${member.expiryDate}. Please renew.`);
+          setError(`ACCESS BLOCKED: Membership for ${member.name} expired on ${expiryDate}. Please renew.`);
         }
       } else {
-        setError('Invalid API Key. No matching member found in the database.');
+        setError('Invalid API Key. No matching member found in the database. Ensure the key is entered exactly as generated (e.g., GYM-XXXXXX).');
       }
     } catch (err) {
-      setError('Connection Error. Please check your internet and try again.');
+      setError('Cloud connection failed. Please check your registry status and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -150,9 +154,9 @@ export default function LoginPage() {
                     <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/60" />
                     <Input 
                       id="apiKey" 
-                      type="password" 
+                      type="text" 
                       placeholder="GYM-XXXXXXXX" 
-                      className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all font-mono"
+                      className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all font-mono uppercase"
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
                       required

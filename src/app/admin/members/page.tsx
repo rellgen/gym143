@@ -83,7 +83,6 @@ export default function AdminMembersPage() {
 
   const [newMember, setNewMember] = useState({
     name: "",
-    email: "",
     phone: "",
     age: "",
     type: "Basic",
@@ -133,7 +132,7 @@ export default function AdminMembersPage() {
 
   const handleGenerateKey = () => {
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiryDate) {
-      setFormError("Please fill all fields before generating API Key");
+      setFormError("Please fill all fields (Name, Phone, Age, Expiry) before generating API Key");
       return;
     }
     setFormError(null);
@@ -174,7 +173,6 @@ export default function AdminMembersPage() {
     
     setNewMember({
       name: "",
-      email: "",
       phone: "",
       age: "",
       type: "Basic",
@@ -239,7 +237,7 @@ export default function AdminMembersPage() {
             <DialogHeader>
               <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Gym Member Add</DialogTitle>
               <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                Data will be securely saved to Firebase
+                Follow the 5-step process to generate credentials
               </DialogDescription>
             </DialogHeader>
             
@@ -319,7 +317,7 @@ export default function AdminMembersPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-lg font-mono font-black text-foreground">{newMember.apiKey}</p>
-                        <p className="text-[10px] text-muted-foreground font-bold">EXPIRES: {newMember.expiryDate}</p>
+                        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">EXPIRES: {newMember.expiryDate}</p>
                       </div>
                       <Button 
                         variant="ghost" 
