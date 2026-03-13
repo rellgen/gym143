@@ -31,41 +31,39 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Check against current member registry in localStorage
+    // Connect to the Admin Registry for verification
     const registry = localStorage.getItem('gym_member_registry');
     const members = registry ? JSON.parse(registry) : [];
     
     setTimeout(() => {
-      // Logic: Search for member by API Key (Exact Match)
-      const member = members.find((m: any) => m.apiKey === apiKey);
+      // Logic: Verify member by API Key
+      const member = members.find((m: any) => m.apiKey.trim() === apiKey.trim());
 
       if (member) {
-        // Double check status based on current date
         const expiry = new Date(member.expiryDate);
         const today = new Date();
         const isActive = expiry > today;
 
         if (isActive) {
           setSuccess(true);
+          // Store session data for the dashboard
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: member.name,
             membershipPlan: member.type,
             expiryDate: member.expiryDate,
-            joinDate: member.startDate,
             id: member.id,
-            age: member.age
           }));
-          setTimeout(() => router.push('/dashboard'), 1500);
+          setTimeout(() => router.push('/dashboard'), 1000);
         } else {
-          setError(`Membership EXPIRED. Key blocked. Please visit the front desk for renewal.`);
+          setError(`ACCESS BLOCKED: Membership for ${member.name} expired on ${member.expiryDate}. Please renew.`);
           setIsLoading(false);
         }
       } else {
-        setError('Invalid API Key. Unauthorized access detected.');
+        setError('Invalid API Key. No matching member found in the registry.');
         setIsLoading(false);
       }
-    }, 1500);
+    }, 1200);
   };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
@@ -80,17 +78,16 @@ export default function LoginPage() {
           role: 'admin',
           userName: "Admin HQ",
         }));
-        setTimeout(() => router.push('/admin/dashboard'), 1500);
+        setTimeout(() => router.push('/admin/dashboard'), 1000);
       } else {
         setError('Invalid Admin credentials. Access Denied.');
         setIsLoading(false);
       }
-    }, 1500);
+    }, 1200);
   };
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background relative overflow-hidden font-body">
-      {/* Top Menu for Admin Panel */}
       <div className="absolute top-6 right-6 z-50">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -109,7 +106,6 @@ export default function LoginPage() {
         </DropdownMenu>
       </div>
 
-      {/* Neon Glow background elements */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[160px]" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accent/5 rounded-full blur-[160px]" />
       
@@ -120,7 +116,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-4xl font-headline font-black text-foreground tracking-tighter text-neon uppercase italic">CORE<span className="text-primary">FORCE</span></h1>
           <p className="text-muted-foreground mt-2 font-medium tracking-widest uppercase text-[10px]">
-            {view === 'admin' ? 'Restricted Admin Access' : 'Elite Gym Member Access'}
+            {view === 'admin' ? 'Restricted Admin Access' : 'Verified API Key Login'}
           </p>
         </div>
 
@@ -129,12 +125,12 @@ export default function LoginPage() {
           
           <CardHeader className="space-y-1 pt-8">
             <CardTitle className="text-2xl font-headline font-bold text-center">
-              {view === 'admin' ? 'Admin Login' : 'Member Login'}
+              {view === 'admin' ? 'Admin HQ' : 'Member Access'}
             </CardTitle>
             <CardDescription className="text-center text-xs">
               {view === 'admin' 
-                ? 'Authorized personnel only. Enter your credentials.' 
-                : 'Enter your personal API Key to access your dashboard'}
+                ? 'Identify yourself to access the command center.' 
+                : 'Enter your generated API Key for identity verification.'}
             </CardDescription>
           </CardHeader>
           
@@ -142,13 +138,13 @@ export default function LoginPage() {
             {view === 'client' ? (
               <form onSubmit={handleClientLogin} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="apiKey" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">API Security Key</Label>
+                  <Label htmlFor="apiKey" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Identity API Key</Label>
                   <div className="relative">
                     <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/60" />
                     <Input 
                       id="apiKey" 
                       type="password" 
-                      placeholder="e.g. GYM-X8K2L9Q" 
+                      placeholder="GYM-XXXXXXXX" 
                       className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all font-mono"
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
@@ -157,7 +153,7 @@ export default function LoginPage() {
                   </div>
                 </div>
                 <Button type="submit" className="w-full gradient-button h-12 mt-4" disabled={isLoading || success}>
-                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Verify & Enter"}
+                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Verify Identity"}
                 </Button>
               </form>
             ) : (
@@ -193,7 +189,7 @@ export default function LoginPage() {
                   </div>
                 </div>
                 <Button type="submit" className="w-full bg-primary text-primary-foreground font-black uppercase tracking-widest h-12 mt-4 hover:brightness-110" disabled={isLoading || success}>
-                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Authorize Admin"}
+                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Authorize HQ"}
                 </Button>
               </form>
             )}
@@ -208,8 +204,8 @@ export default function LoginPage() {
             {success && (
               <Alert className="bg-primary/10 border-primary/20 text-primary animate-in fade-in slide-in-from-top-2">
                 <CheckCircle2 className="h-4 w-4" />
-                <AlertTitle className="text-xs font-black uppercase">Success</AlertTitle>
-                <AlertDescription className="text-[10px] tracking-wide">Identity verified. Connecting to HQ...</AlertDescription>
+                <AlertTitle className="text-xs font-black uppercase">Identity Confirmed</AlertTitle>
+                <AlertDescription className="text-[10px] tracking-wide">Syncing with Member Dashboard...</AlertDescription>
               </Alert>
             )}
           </CardContent>
