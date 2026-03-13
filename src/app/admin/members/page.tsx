@@ -190,7 +190,7 @@ export default function AdminMembersPage() {
     setTimeout(() => setCopiedId(null), 2000);
     toast({
       title: "Key Copied",
-      description: "API Security Key saved to clipboard",
+      description: "API Key saved to clipboard",
     });
   };
 
@@ -209,7 +209,7 @@ export default function AdminMembersPage() {
           <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter text-neon">
             Member <span className="text-primary">Registry</span>
           </h1>
-          <p className="text-muted-foreground mt-1">HQ Centralized Membership & API Access Management</p>
+          <p className="text-muted-foreground mt-1">Gym Management Hub</p>
         </div>
         
         <Dialog open={isAdding} onOpenChange={(open) => {
@@ -224,12 +224,12 @@ export default function AdminMembersPage() {
               <UserPlus className="w-4 h-4" /> Enroll New Member
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 sm:max-w-[550px] overflow-hidden">
+          <DialogContent className="glass-card border-white/10 sm:max-w-[500px] overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
             <DialogHeader>
               <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Gym Member Add</DialogTitle>
               <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                Enter details to generate authorized API credentials
+                Follow steps to generate member API credentials
               </DialogDescription>
             </DialogHeader>
             
@@ -241,86 +241,88 @@ export default function AdminMembersPage() {
                 </Alert>
               )}
               
-              <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Member Name</Label>
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">1. Member Name</Label>
                   <Input 
-                    placeholder="Full Name" 
+                    placeholder="Enter Name" 
                     className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
                     value={newMember.name}
                     onChange={(e) => setNewMember({...newMember, name: e.target.value})}
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Phone Number</Label>
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">2. Phone Number</Label>
                   <Input 
-                    placeholder="+1 (555) 000-0000" 
+                    placeholder="Enter Phone" 
                     className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
                     value={newMember.phone}
                     onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Age</Label>
-                  <Input 
-                    type="number"
-                    placeholder="25" 
-                    className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
-                    value={newMember.age}
-                    onChange={(e) => setNewMember({...newMember, age: e.target.value})}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Expiry Date</Label>
-                  <Input 
-                    type="date" 
-                    className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
-                    value={newMember.expiryDate}
-                    onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-[10px] uppercase font-black text-muted-foreground">Membership Plan</Label>
-                <Select value={newMember.type} onValueChange={(val) => setNewMember({...newMember, type: val})}>
-                  <SelectTrigger className="bg-white/5 border-white/10 h-11">
-                    <SelectValue placeholder="Select Plan" />
-                  </SelectTrigger>
-                  <SelectContent className="glass-card">
-                    <SelectItem value="Basic">Basic Access</SelectItem>
-                    <SelectItem value="Premium">Elite Premium</SelectItem>
-                    <SelectItem value="Gold">Immortal Gold</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <Button 
-                onClick={handleGenerateKey}
-                className="w-full bg-primary text-primary-foreground font-black uppercase tracking-tighter h-12 shadow-[0_0_20px_rgba(134,204,36,0.3)] hover:brightness-110 transition-all"
-              >
-                Generate API Key
-              </Button>
-
-              {newMember.apiKey && (
-                <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 animate-in zoom-in-95 duration-300">
-                  <p className="text-[10px] font-black uppercase text-primary tracking-widest mb-2">API Credential Result</p>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-lg font-mono font-black text-foreground">{newMember.apiKey}</p>
-                      <p className="text-[10px] text-muted-foreground font-bold">EXPIRES: {newMember.expiryDate}</p>
-                    </div>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="text-primary hover:bg-primary/10"
-                      onClick={() => handleCopyKey(newMember.apiKey, 'new')}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </Button>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">3. Age</Label>
+                    <Input 
+                      type="number"
+                      placeholder="Enter Age" 
+                      className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                      value={newMember.age}
+                      onChange={(e) => setNewMember({...newMember, age: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">4. Expiry Date</Label>
+                    <Input 
+                      type="date" 
+                      className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                      value={newMember.expiryDate}
+                      onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
+                    />
                   </div>
                 </div>
-              )}
+
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Membership Plan</Label>
+                  <Select value={newMember.type} onValueChange={(val) => setNewMember({...newMember, type: val})}>
+                    <SelectTrigger className="bg-white/5 border-white/10 h-11">
+                      <SelectValue placeholder="Select Plan" />
+                    </SelectTrigger>
+                    <SelectContent className="glass-card">
+                      <SelectItem value="Basic">Basic Access</SelectItem>
+                      <SelectItem value="Premium">Elite Premium</SelectItem>
+                      <SelectItem value="Gold">Immortal Gold</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <Button 
+                  onClick={handleGenerateKey}
+                  className="w-full bg-primary text-primary-foreground font-black uppercase tracking-tighter h-12 shadow-[0_0_20px_rgba(134,204,36,0.3)] hover:brightness-110 transition-all"
+                >
+                  5. Generate API Key
+                </Button>
+
+                {newMember.apiKey && (
+                  <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 animate-in zoom-in-95 duration-300">
+                    <p className="text-[10px] font-black uppercase text-primary tracking-widest mb-1">API Key Result</p>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-lg font-mono font-black text-foreground">{newMember.apiKey}</p>
+                        <p className="text-[10px] text-muted-foreground font-bold">EXPIRES: {newMember.expiryDate}</p>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="text-primary hover:bg-primary/10"
+                        onClick={() => handleCopyKey(newMember.apiKey, 'new')}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
             
             <DialogFooter className="gap-2">
@@ -330,7 +332,7 @@ export default function AdminMembersPage() {
                 onClick={handleSaveMember}
                 disabled={!newMember.apiKey}
               >
-                Save & Activate
+                Save Member
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -359,7 +361,7 @@ export default function AdminMembersPage() {
                 <TableHeader>
                   <TableRow className="border-white/5 hover:bg-transparent">
                     <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Member</TableHead>
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Security Key</TableHead>
+                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">API Key</TableHead>
                     <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Plan</TableHead>
                     <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Status</TableHead>
                     <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px]">Actions</TableHead>
@@ -502,4 +504,3 @@ export default function AdminMembersPage() {
     </div>
   );
 }
-
