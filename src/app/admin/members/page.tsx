@@ -10,7 +10,11 @@ import {
   Key,
   Copy,
   Check,
-  AlertCircle
+  AlertCircle,
+  ShieldCheck,
+  Smartphone,
+  Calendar,
+  User
 } from "lucide-react";
 import { 
   Table, 
@@ -30,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Dialog, 
   DialogContent, 
@@ -88,8 +92,9 @@ export default function AdminMembersPage() {
   );
 
   const handleEnrollAndSave = async () => {
+    // Validation for all 4 fields before step 5
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiry) {
-      setFormError("Please fill all fields (1-4) before generating key.");
+      setFormError("CRITICAL: Fill all fields (1-4) before generating access key.");
       return;
     }
     
@@ -110,11 +115,13 @@ export default function AdminMembersPage() {
     };
 
     const membersRef = collection(db, "members");
+    
+    // Step 5: Generate Key and Save to Firebase (All-time save)
     addDoc(membersRef, memberData)
       .then(() => {
         toast({
-          title: "Enrollment Successful",
-          description: `Key generated: ${generatedKey}. Saved to Cloud.`,
+          title: "Cloud Registry Updated",
+          description: `Key generated: ${generatedKey}. Member is now live.`,
         });
         setIsAdding(false);
         setNewMember({
@@ -156,8 +163,8 @@ export default function AdminMembersPage() {
       });
 
     toast({
-      title: "Member Removed",
-      description: "Access revoked and data purged.",
+      title: "Access Revoked",
+      description: "Member data purged from Cloud Registry.",
     });
   };
 
@@ -166,9 +173,11 @@ export default function AdminMembersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter text-neon">
-            Member <span className="text-primary">Registry</span>
+            Member <span className="text-primary">Architecture</span>
           </h1>
-          <p className="text-muted-foreground mt-1 text-xs uppercase tracking-widest font-bold">Cloud Persistence Hub</p>
+          <p className="text-muted-foreground mt-1 text-[10px] uppercase tracking-widest font-black flex items-center gap-2">
+            <ShieldCheck className="w-3 h-3 text-primary" /> Firestore Managed Registry
+          </p>
         </div>
         
         <Dialog open={isAdding} onOpenChange={(open) => {
@@ -176,202 +185,206 @@ export default function AdminMembersPage() {
           if (!open) setFormError(null);
         }}>
           <DialogTrigger asChild>
-            <Button className="gradient-button gap-2 px-6">
-              <UserPlus className="w-4 h-4" /> Enroll New Member
+            <Button className="gradient-button gap-2 px-8 py-6 rounded-2xl shadow-[0_0_30px_rgba(134,204,36,0.3)]">
+              <UserPlus className="w-5 h-5" /> Enroll Elite Member
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 sm:max-w-[500px] overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-primary">Member Enrollment</DialogTitle>
-              <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                Step-by-Step Registry Creation (Firebase Cloud)
-              </DialogDescription>
-            </DialogHeader>
+          <DialogContent className="glass-card border-white/10 sm:max-w-[500px] overflow-hidden p-0">
+            <div className="bg-primary/10 p-8 border-b border-white/5">
+              <DialogHeader>
+                <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">Enrollment Flow</DialogTitle>
+                <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">
+                  Sequential Cloud Registry Creation
+                </DialogDescription>
+              </DialogHeader>
+            </div>
             
-            <div className="space-y-4 py-4">
+            <div className="p-8 space-y-6">
               {formError && (
-                <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 py-2">
+                <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 animate-bounce">
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription className="text-[10px] font-black uppercase">{formError}</AlertDescription>
                 </Alert>
               )}
               
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">1. Member Name</Label>
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground flex items-center gap-2">
+                    <User className="w-3 h-3" /> 1. Member Name
+                  </Label>
                   <Input 
                     placeholder="Full Name" 
-                    className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                    className="bg-white/5 border-white/10 h-12 rounded-xl focus:border-primary/50 text-base"
                     value={newMember.name}
                     onChange={(e) => setNewMember({...newMember, name: e.target.value})}
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">2. Phone Number</Label>
+                <div className="space-y-2">
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground flex items-center gap-2">
+                    <Smartphone className="w-3 h-3" /> 2. Phone Number
+                  </Label>
                   <Input 
                     placeholder="Contact Number" 
-                    className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                    className="bg-white/5 border-white/10 h-12 rounded-xl focus:border-primary/50 text-base"
                     value={newMember.phone}
                     onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">3. Age</Label>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground flex items-center gap-2">
+                      <User className="w-3 h-3" /> 3. Age
+                    </Label>
                     <Input 
                       type="number"
                       placeholder="Age" 
-                      className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                      className="bg-white/5 border-white/10 h-12 rounded-xl focus:border-primary/50 text-base"
                       value={newMember.age}
                       onChange={(e) => setNewMember({...newMember, age: e.target.value})}
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">4. Expiry Date</Label>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground flex items-center gap-2">
+                      <Calendar className="w-3 h-3" /> 4. Expiry Date
+                    </Label>
                     <Input 
                       type="date" 
-                      className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
+                      className="bg-white/5 border-white/10 h-12 rounded-xl focus:border-primary/50 text-base"
                       value={newMember.expiry}
                       onChange={(e) => setNewMember({...newMember, expiry: e.target.value})}
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Membership Plan</Label>
-                  <Select value={newMember.type} onValueChange={(val) => setNewMember({...newMember, type: val})}>
-                    <SelectTrigger className="bg-white/5 border-white/10 h-11">
-                      <SelectValue placeholder="Select Plan" />
-                    </SelectTrigger>
-                    <SelectContent className="glass-card">
-                      <SelectItem value="Basic">Basic Access</SelectItem>
-                      <SelectItem value="Premium">Elite Premium</SelectItem>
-                      <SelectItem value="Gold">Immortal Gold</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="pt-4">
+                  <Button 
+                    onClick={handleEnrollAndSave}
+                    className="w-full bg-primary text-primary-foreground font-black uppercase tracking-tighter h-14 rounded-2xl shadow-[0_0_30px_rgba(134,204,36,0.3)] hover:brightness-110 active:scale-95 transition-all text-lg"
+                  >
+                    5. Generate API Key & Save (Cloud)
+                  </Button>
                 </div>
-
-                <Button 
-                  onClick={handleEnrollAndSave}
-                  className="w-full bg-primary text-primary-foreground font-black uppercase tracking-tighter h-12 shadow-[0_0_20px_rgba(134,204,36,0.3)] hover:brightness-110 transition-all mt-4"
-                >
-                  5. Generate API Key & Save to Cloud
-                </Button>
               </div>
             </div>
             
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setIsAdding(false)} className="hover:bg-white/5 font-black uppercase text-xs">Cancel</Button>
-            </DialogFooter>
+            <div className="bg-black/40 p-4 border-t border-white/5 flex justify-end">
+              <Button variant="ghost" onClick={() => setIsAdding(false)} className="hover:bg-white/5 font-black uppercase text-xs">Abort Operation</Button>
+            </div>
           </DialogContent>
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 gap-6">
-        <Card className="glass-card border-none">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <div className="relative w-full max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input 
-                placeholder="Filter by name or API key..." 
-                className="pl-10 bg-white/5 border-white/10"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+      <Card className="glass-card border-none overflow-hidden">
+        <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 bg-white/5 px-8 py-6">
+          <div>
+            <CardTitle className="text-xl font-black uppercase italic text-foreground tracking-tighter">Live <span className="text-primary">Registry</span></CardTitle>
+            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Active Member Profiles on Firestore</CardDescription>
+          </div>
+          <div className="relative w-full max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search by name or key..." 
+              className="pl-10 bg-black/20 border-white/10 rounded-xl h-11"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {isMembersLoading ? (
+            <div className="py-24 text-center">
+              <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
+              <p className="text-primary uppercase font-black tracking-widest text-xs">Accessing Cloud Registry...</p>
             </div>
-          </CardHeader>
-          <CardContent>
-            {isMembersLoading ? (
-              <div className="py-20 text-center animate-pulse text-primary uppercase font-black tracking-widest">Accessing Firestore Registry...</div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Member</TableHead>
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">API Key</TableHead>
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Plan</TableHead>
-                    <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Status</TableHead>
-                    <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px]">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredMembers.map((member) => {
-                    const today = new Date();
-                    const expiryDate = new Date(member.expiry);
-                    const isActive = expiryDate > today;
-                    
-                    return (
-                      <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group transition-colors">
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar className="w-10 h-10 border border-white/10 group-hover:border-primary transition-colors">
-                              <AvatarImage src={`https://picsum.photos/seed/${member.id}/100/100`} />
-                              <AvatarFallback className="bg-primary/10 text-primary font-bold">{member.name?.substring(0, 2)}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="font-semibold text-foreground text-sm">{member.name}</p>
-                              <p className="text-[10px] text-muted-foreground font-mono">ID: {member.id} • AGE: {member.age}</p>
-                            </div>
+          ) : (
+            <Table>
+              <TableHeader className="bg-white/5">
+                <TableRow className="border-white/5 hover:bg-transparent">
+                  <TableHead className="text-muted-foreground uppercase font-black text-[10px] pl-8">Member Profile</TableHead>
+                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">API Security Key</TableHead>
+                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Plan Tier</TableHead>
+                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Auth Status</TableHead>
+                  <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px] pr-8">Manage</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredMembers.map((member) => {
+                  const today = new Date();
+                  const expiryDate = new Date(member.expiry);
+                  const isActive = expiryDate > today;
+                  
+                  return (
+                    <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group transition-colors">
+                      <TableCell className="pl-8 py-6">
+                        <div className="flex items-center gap-4">
+                          <Avatar className="w-12 h-12 border-2 border-white/10 group-hover:border-primary transition-all duration-500 shadow-xl">
+                            <AvatarImage src={`https://picsum.photos/seed/${member.id}/100/100`} />
+                            <AvatarFallback className="bg-primary/10 text-primary font-black">{member.name?.substring(0, 2).toUpperCase()}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-black text-foreground text-sm uppercase tracking-tight italic">{member.name}</p>
+                            <p className="text-[10px] text-muted-foreground font-bold flex items-center gap-2 mt-1">
+                              <Smartphone className="w-2 h-2" /> {member.phone} • AGE: {member.age}
+                            </p>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <code className="text-[10px] bg-primary/5 text-primary px-2 py-1 rounded border border-primary/20 font-mono font-bold tracking-tight">
-                              {member.apiKey}
-                            </code>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-6 w-6 hover:bg-primary/10 text-primary"
-                              onClick={() => handleCopyKey(member.apiKey, member.id)}
-                            >
-                              {copiedId === member.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                            </Button>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="font-bold text-[10px] bg-white/5 border-white/10">
-                            {member.type}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge 
-                            className={cn(
-                              "font-black text-[10px] uppercase",
-                              isActive ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : 
-                              "bg-rose-500/10 text-rose-500 border-rose-500/20"
-                            )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <code className="text-xs bg-primary/10 text-primary px-3 py-1.5 rounded-lg border border-primary/20 font-mono font-black tracking-widest shadow-[0_0_10px_rgba(134,204,36,0.1)]">
+                            {member.apiKey}
+                          </code>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 hover:bg-primary/10 text-primary opacity-0 group-hover:opacity-100 transition-all"
+                            onClick={() => handleCopyKey(member.apiKey, member.id)}
                           >
-                            {isActive ? "Active" : "Expired"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="hover:bg-white/10">
-                                <MoreHorizontal className="w-4 h-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="glass-card border-white/10">
-                              <DropdownMenuItem 
-                                className="cursor-pointer text-rose-500 focus:text-rose-500 gap-2 font-bold uppercase text-[10px] py-2.5"
-                                onClick={() => handleDeleteMember(member.id)}
-                              >
-                                <Trash2 className="w-4 h-4" /> Revoke Access
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                            {copiedId === member.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          </Button>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="font-black text-[10px] bg-white/5 border-white/10 py-1 px-3">
+                          {member.type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge 
+                          className={cn(
+                            "font-black text-[9px] uppercase tracking-widest px-3 py-1",
+                            isActive ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : 
+                            "bg-rose-500/10 text-rose-500 border-rose-500/20"
+                          )}
+                        >
+                          {isActive ? "Authorized" : "Blocked"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right pr-8">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-10 w-10 hover:bg-rose-500/10 text-rose-500 hover:text-rose-500 transition-colors"
+                          onClick={() => handleDeleteMember(member.id)}
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {filteredMembers.length === 0 && !isMembersLoading && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-32 text-center text-muted-foreground text-xs font-black uppercase tracking-widest italic opacity-50">
+                      No matching records found in Firestore
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
