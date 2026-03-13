@@ -4,14 +4,14 @@
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { DashboardNavbar } from "@/components/layout/dashboard-navbar";
 import { 
-  Dumbbell, 
   Users, 
   BarChart3, 
   Settings, 
   LogOut, 
   LayoutDashboard,
   Bell,
-  Search
+  ShieldCheck,
+  CreditCard
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -36,7 +36,8 @@ export default function AdminLayout({
 
   const adminMenuItems = [
     { icon: LayoutDashboard, label: "HQ Dashboard", href: "/admin/dashboard" },
-    { icon: Users, label: "Manage Members", href: "/dashboard/members" }, // Reusing existing members view
+    { icon: Users, label: "Manage Members", href: "/admin/members" },
+    { icon: CreditCard, label: "Membership Plans", href: "/admin/plans" },
     { icon: BarChart3, label: "Revenue Stats", href: "/admin/analytics" },
     { icon: Bell, label: "Alerts", href: "/admin/alerts" },
     { icon: Settings, label: "System Config", href: "/admin/settings" },
@@ -104,5 +105,3 @@ export default function AdminLayout({
     </SidebarProvider>
   );
 }
-
-import { ShieldCheck } from "lucide-react";

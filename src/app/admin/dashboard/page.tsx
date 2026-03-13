@@ -10,14 +10,14 @@ import {
   ArrowUpRight,
   UserPlus,
   AlertTriangle,
-  FileText,
   Sparkles,
-  Calendar
+  UserCheck,
+  UserX,
+  CalendarCheck
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { dailyGymActivitySummary, DailyGymActivitySummaryOutput } from "@/ai/flows/daily-gym-activity-summary-flow";
 import { 
   ChartContainer, 
@@ -25,10 +25,10 @@ import {
   ChartTooltipContent,
   type ChartConfig
 } from "@/components/ui/chart";
-import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer, Area, AreaChart, Line, LineChart, CartesianGrid } from "recharts";
 import { cn } from "@/lib/utils";
 
-const chartData = [
+const growthData = [
   { name: "Mon", signups: 12 },
   { name: "Tue", signups: 18 },
   { name: "Wed", signups: 15 },
@@ -38,11 +38,27 @@ const chartData = [
   { name: "Sun", signups: 28 },
 ];
 
+const revenueData = [
+  { month: "Jan", revenue: 32000 },
+  { month: "Feb", revenue: 35000 },
+  { month: "Mar", revenue: 31000 },
+  { month: "Apr", revenue: 38000 },
+  { month: "May", revenue: 42500 },
+];
+
+const attendanceData = [
+  { time: "6am", count: 45 },
+  { time: "9am", count: 32 },
+  { time: "12pm", count: 28 },
+  { time: "3pm", count: 35 },
+  { time: "6pm", count: 84 },
+  { time: "9pm", count: 52 },
+];
+
 const chartConfig = {
-  signups: {
-    label: "Signups",
-    color: "hsl(var(--primary))",
-  },
+  signups: { label: "Signups", color: "hsl(var(--primary))" },
+  revenue: { label: "Revenue", color: "hsl(var(--primary))" },
+  count: { label: "Attendees", color: "hsl(var(--primary))" },
 } satisfies ChartConfig;
 
 export default function AdminDashboardPage() {
@@ -88,12 +104,13 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Top Level Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {[
           { label: "Total Members", value: "1,248", icon: Users, trend: "+12%", color: "text-primary" },
-          { label: "Revenue (MTD)", value: "$42,500", icon: CircleDollarSign, trend: "+8.4%", color: "text-emerald-500" },
-          { label: "Active Sessions", value: "84", icon: Activity, trend: "Live", color: "text-sky-500" },
-          { label: "Pending Alerts", value: "3", icon: AlertTriangle, trend: "Urgent", color: "text-rose-500" },
+          { label: "Active Members", value: "1,102", icon: UserCheck, trend: "88%", color: "text-emerald-500" },
+          { label: "Expired", value: "46", icon: UserX, trend: "4%", color: "text-rose-500" },
+          { label: "Today Attendance", value: "84", icon: CalendarCheck, trend: "Live", color: "text-sky-500" },
+          { label: "Monthly Revenue", value: "$42,500", icon: CircleDollarSign, trend: "+8.4%", color: "text-emerald-400" },
         ].map((stat, idx) => (
           <Card key={idx} className="glass-card border-none hover:neon-border transition-all duration-300">
             <CardContent className="p-6">
@@ -141,77 +158,68 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Signup Growth Chart */}
+        {/* Growth Chart */}
         <Card className="lg:col-span-2 glass-card border-none">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-headline font-black uppercase tracking-widest text-muted-foreground">Weekly Signup Velocity</CardTitle>
-            <div className="flex items-center gap-2">
-              <Badge className="bg-primary/20 text-primary border-primary/30">Growth: 14%</Badge>
-            </div>
           </CardHeader>
           <CardContent className="h-[250px] pt-4">
             <ChartContainer config={chartConfig} className="h-full w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <XAxis 
-                    dataKey="name" 
-                    stroke="hsl(var(--muted-foreground))" 
-                    fontSize={10} 
-                    tickLine={false} 
-                    axisLine={false} 
-                    fontWeight="bold"
-                  />
-                  <YAxis 
-                    stroke="hsl(var(--muted-foreground))" 
-                    fontSize={10} 
-                    tickLine={false} 
-                    axisLine={false} 
-                    fontWeight="bold"
-                  />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar 
-                    dataKey="signups" 
-                    fill="var(--color-signups)" 
-                    radius={[4, 4, 0, 0]} 
-                    opacity={0.8}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              <BarChart data={growthData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
+                <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} />
+                <YAxis fontSize={10} axisLine={false} tickLine={false} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Bar dataKey="signups" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              </BarChart>
             </ChartContainer>
           </CardContent>
         </Card>
       </div>
 
-      {/* Operational Task List */}
-      <Card className="glass-card border-none">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-lg font-headline font-black uppercase tracking-tight">Pending Tasks</CardTitle>
-          <Button variant="outline" className="text-[10px] border-white/10 font-black h-8">VIEW FULL LOG</Button>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {[
-              { task: "Approve 12 New Memberships", dept: "Registrar", priority: "High" },
-              { task: "Repair Treadmill #4 (Sensor Error)", dept: "Maintenance", priority: "Medium" },
-              { task: "Update Yoga Class Schedule", dept: "Operations", priority: "Low" },
-            ].map((task, i) => (
-              <div key={i} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer group">
-                <div className="flex items-center gap-4">
-                  <div className={cn(
-                    "w-2 h-2 rounded-full",
-                    task.priority === 'High' ? 'bg-rose-500' : task.priority === 'Medium' ? 'bg-amber-500' : 'bg-primary'
-                  )} />
-                  <div>
-                    <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">{task.task}</p>
-                    <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{task.dept} • {task.priority} Priority</p>
-                  </div>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 group-hover:-translate-y-1 transition-all" />
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Revenue Chart */}
+        <Card className="glass-card border-none">
+          <CardHeader>
+            <CardTitle className="text-sm font-headline font-black uppercase tracking-widest text-muted-foreground">Monthly Revenue Chart</CardTitle>
+          </CardHeader>
+          <CardContent className="h-[250px]">
+            <ChartContainer config={chartConfig} className="h-full w-full">
+              <AreaChart data={revenueData}>
+                <defs>
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
+                <XAxis dataKey="month" fontSize={10} axisLine={false} tickLine={false} />
+                <YAxis fontSize={10} axisLine={false} tickLine={false} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={3} />
+              </AreaChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+
+        {/* Attendance Chart */}
+        <Card className="glass-card border-none">
+          <CardHeader>
+            <CardTitle className="text-sm font-headline font-black uppercase tracking-widest text-muted-foreground">Today's Attendance Trend</CardTitle>
+          </CardHeader>
+          <CardContent className="h-[250px]">
+            <ChartContainer config={chartConfig} className="h-full w-full">
+              <LineChart data={attendanceData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
+                <XAxis dataKey="time" fontSize={10} axisLine={false} tickLine={false} />
+                <YAxis fontSize={10} axisLine={false} tickLine={false} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Line type="monotone" dataKey="count" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ fill: 'hsl(var(--primary))', r: 4 }} />
+              </LineChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
