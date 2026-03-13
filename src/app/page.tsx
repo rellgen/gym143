@@ -55,17 +55,17 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Simulate Admin verification
+    // Updated credentials as per request
     setTimeout(() => {
-      if (email === 'admin@fitadmin.com' && password === 'admin123') {
+      if (email === 'gymadmin07@gmail.com' && password === 'Gyamadmin101') {
         setSuccess(true);
         localStorage.setItem('user_session', JSON.stringify({
           role: 'admin',
-          userName: "Admin User",
+          userName: "Admin HQ",
         }));
         setTimeout(() => router.push('/admin/dashboard'), 1500);
       } else {
-        setError('Invalid Admin credentials.');
+        setError('Invalid Admin credentials. Access Denied.');
         setIsLoading(false);
       }
     }, 1500);
@@ -152,7 +152,7 @@ export default function LoginPage() {
                     <Input 
                       id="email" 
                       type="email" 
-                      placeholder="admin@fitadmin.com" 
+                      placeholder="gymadmin07@gmail.com" 
                       className="pl-10 h-12 bg-white/5 border-white/10 focus:border-primary/50 transition-all"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -192,7 +192,7 @@ export default function LoginPage() {
               <Alert className="bg-primary/10 border-primary/20 text-primary animate-in fade-in slide-in-from-top-2">
                 <CheckCircle2 className="h-4 w-4" />
                 <AlertTitle className="text-xs font-black uppercase">Success</AlertTitle>
-                <AlertDescription className="text-[10px] tracking-wide">Identity verified. Connecting to {view === 'admin' ? 'HQ' : 'Hub'}...</AlertDescription>
+                <AlertDescription className="text-[10px] tracking-wide">Identity verified. Connecting to HQ...</AlertDescription>
               </Alert>
             )}
           </CardContent>
