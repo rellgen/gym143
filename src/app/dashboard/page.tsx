@@ -2,262 +2,179 @@
 
 import { useEffect, useState } from "react";
 import { 
-  Users, 
-  UserCheck, 
+  User, 
+  Dumbbell, 
   Calendar, 
-  TrendingUp, 
   Zap,
-  Sparkles,
+  CheckCircle2,
+  Clock,
   ArrowUpRight,
-  ArrowDownRight
+  ChevronRight,
+  TrendingUp,
+  MapPin
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { 
-  ChartContainer, 
-  ChartTooltip, 
-  ChartTooltipContent, 
-  ChartConfig 
-} from "@/components/ui/chart";
-import { 
-  Bar, 
-  BarChart, 
-  CartesianGrid, 
-  XAxis, 
-  YAxis, 
-  ResponsiveContainer, 
-  Line, 
-  LineChart, 
-  Area, 
-  AreaChart,
-  Tooltip
-} from "recharts";
-import { dailyGymActivitySummary } from "@/ai/flows/daily-gym-activity-summary-flow";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-
-const statsData = [
-  { label: "Total Members", value: "1,284", change: "+12.5%", trend: "up", icon: Users, color: "text-primary" },
-  { label: "Active Members", value: "956", change: "+8.2%", trend: "up", icon: UserCheck, color: "text-emerald-500" },
-  { label: "Today Attendance", value: "142", change: "-2.4%", trend: "down", icon: Calendar, color: "text-accent" },
-  { label: "Monthly Revenue", value: "$12,450", change: "+18.3%", trend: "up", icon: TrendingUp, color: "text-amber-500" },
-];
-
-const memberGrowthData = [
-  { name: "Jan", total: 800 },
-  { name: "Feb", total: 920 },
-  { name: "Mar", total: 1050 },
-  { name: "Apr", total: 1120 },
-  { name: "May", total: 1210 },
-  { name: "Jun", total: 1284 },
-];
-
-const revenueData = [
-  { name: "Mon", revenue: 1200 },
-  { name: "Tue", revenue: 1800 },
-  { name: "Wed", revenue: 1500 },
-  { name: "Thu", revenue: 2100 },
-  { name: "Fri", revenue: 2800 },
-  { name: "Sat", revenue: 3200 },
-  { name: "Sun", revenue: 2400 },
-];
-
-const attendanceData = [
-  { time: "6 AM", count: 25 },
-  { time: "9 AM", count: 45 },
-  { time: "12 PM", count: 30 },
-  { time: "3 PM", count: 40 },
-  { time: "6 PM", count: 65 },
-  { time: "9 PM", count: 35 },
-];
-
-const chartConfig = {
-  total: { label: "Total Members", color: "hsl(var(--primary))" },
-  revenue: { label: "Revenue", color: "hsl(var(--accent))" },
-  attendance: { label: "Attendance", color: "hsl(var(--chart-3))" },
-} satisfies ChartConfig;
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 
 export default function DashboardPage() {
-  const [aiSummary, setAiSummary] = useState<string | null>(null);
-  const [isAiLoading, setIsAiLoading] = useState(false);
-
-  const fetchAiSummary = async () => {
-    setIsAiLoading(true);
-    try {
-      const result = await dailyGymActivitySummary({
-        currentDate: new Date().toLocaleDateString(),
-        newSignUps: ["Michael Brown (Premium)", "Sarah Jenkins (Student)", "David Wilson (Gold)"],
-        attendanceHighlights: ["Yoga class hit 95% capacity", "Morning peak hour up 15%"],
-        pendingIssues: ["Treadmill 4 needs belt replacement"]
-      });
-      setAiSummary(result.summary);
-    } catch (error) {
-      console.error("AI Error:", error);
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
+  const [userData, setUserData] = useState<any>(null);
+  const [daysLeft, setDaysLeft] = useState(0);
 
   useEffect(() => {
-    fetchAiSummary();
+    const session = localStorage.getItem('user_session');
+    if (session) {
+      const parsed = JSON.parse(session);
+      setUserData(parsed);
+      
+      // Calculate days left (mock calculation)
+      const expiry = new Date(parsed.expiryDate);
+      const today = new Date();
+      const diff = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      setDaysLeft(diff);
+    }
   }, []);
+
+  if (!userData) return null;
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-foreground">Overview</h1>
-          <p className="text-muted-foreground mt-1">Welcome back to your hub, Alex.</p>
+          <h1 className="text-4xl font-headline font-black text-foreground tracking-tight">
+            HELLO, <span className="text-primary uppercase">{userData.userName}</span>
+          </h1>
+          <p className="text-muted-foreground mt-1 flex items-center gap-2">
+            <MapPin className="w-3 h-3 text-primary" /> Downtown Elite Facility • Active Now
+          </p>
         </div>
         <div className="flex items-center gap-3">
-          <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 px-3 py-1">
-            <Zap className="w-3 h-3 mr-1" /> System Live
-          </Badge>
-          <div className="text-sm font-medium text-muted-foreground">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+          <div className="text-right hidden sm:block">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Daily Streak</p>
+            <p className="text-xl font-bold text-primary">12 DAYS</p>
+          </div>
+          <div className="p-3 bg-primary/10 rounded-2xl border border-primary/20">
+            <TrendingUp className="w-6 h-6 text-primary" />
           </div>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statsData.map((stat, idx) => (
-          <Card key={idx} className="glass-card border-none hover:translate-y-[-4px] transition-transform duration-300">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div className={`p-2 rounded-lg bg-white/5 border border-white/5`}>
-                  <stat.icon className={`w-6 h-6 ${stat.color}`} />
-                </div>
-                <div className={cn(
-                  "flex items-center text-xs font-semibold",
-                  stat.trend === 'up' ? "text-emerald-500" : "text-rose-500"
-                )}>
-                  {stat.trend === 'up' ? <ArrowUpRight className="w-3 h-3 mr-0.5" /> : <ArrowDownRight className="w-3 h-3 mr-0.5" />}
-                  {stat.change}
-                </div>
-              </div>
-              <div className="mt-4">
-                <p className="text-sm text-muted-foreground font-medium">{stat.label}</p>
-                <h3 className="text-2xl font-bold mt-1 text-foreground">{stat.value}</h3>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
+      {/* Membership Status Card */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Growth Chart */}
-        <Card className="lg:col-span-2 glass-card border-none">
-          <CardHeader>
-            <CardTitle className="text-lg font-headline flex items-center gap-2">
-              <Users className="w-5 h-5 text-primary" /> Member Growth
-            </CardTitle>
+        <Card className="lg:col-span-2 glass-card border-none overflow-hidden relative">
+          <div className="absolute top-0 right-0 p-8 opacity-5">
+            <Zap className="w-48 h-48 text-primary" />
+          </div>
+          <CardHeader className="pb-2">
+            <div className="flex justify-between items-center">
+              <Badge className="bg-primary/20 text-primary border-primary/30 py-1 px-3">
+                {userData.membershipPlan} MEMBER
+              </Badge>
+              <span className="text-xs text-muted-foreground font-mono uppercase tracking-widest">UID: CF-09412</span>
+            </div>
           </CardHeader>
-          <CardContent className="h-[300px]">
-            <ChartContainer config={chartConfig} className="h-full w-full">
-              <AreaChart data={memberGrowthData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
-                <Tooltip content={<ChartTooltipContent />} />
-                <Area type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={3} fillOpacity={1} fill="url(#colorTotal)" />
-              </AreaChart>
-            </ChartContainer>
+          <CardContent className="pt-4 space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Membership Expiry</p>
+                <div className="flex items-baseline gap-2">
+                  <h3 className="text-4xl font-black">{daysLeft}</h3>
+                  <span className="text-sm font-bold text-muted-foreground">DAYS REMAINING</span>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Expiry Date</p>
+                <p className="text-xl font-bold flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-primary" />
+                  {userData.expiryDate}
+                </p>
+              </div>
+            </div>
+            
+            <div className="space-y-3">
+              <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
+                <span>Progress to Renewal</span>
+                <span className={cn(daysLeft < 30 ? "text-rose-500" : "text-primary")}>
+                  {Math.round((1 - daysLeft/365) * 100)}% Used
+                </span>
+              </div>
+              <Progress value={(1 - daysLeft/365) * 100} className="h-3 bg-white/5" />
+            </div>
           </CardContent>
         </Card>
 
-        {/* AI Assistant Tool */}
-        <Card className="glass-card border-none bg-primary/5 border border-primary/10 overflow-hidden relative">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
-            <Sparkles className="w-24 h-24 text-primary" />
-          </div>
+        <Card className="glass-card border-none bg-primary/5 border border-primary/20 flex flex-col justify-between">
           <CardHeader>
-            <CardTitle className="text-lg font-headline flex items-center gap-2 text-primary">
-              <Sparkles className="w-5 h-5" /> AI Admin Assistant
-            </CardTitle>
+            <CardTitle className="text-sm uppercase tracking-widest text-muted-foreground font-bold">Today's Workout</CardTitle>
+            <h3 className="text-2xl font-black mt-2">CHEST & TRICEPS</h3>
           </CardHeader>
-          <CardContent className="flex flex-col h-full">
-            <div className="flex-1">
-              {isAiLoading ? (
-                <div className="space-y-3">
-                  <div className="h-4 bg-primary/20 rounded animate-pulse w-full"></div>
-                  <div className="h-4 bg-primary/20 rounded animate-pulse w-[90%]"></div>
-                  <div className="h-4 bg-primary/20 rounded animate-pulse w-[95%]"></div>
-                  <div className="h-4 bg-primary/20 rounded animate-pulse w-[80%]"></div>
-                </div>
-              ) : (
-                <ScrollArea className="h-[260px] pr-4">
-                  <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-                    {aiSummary || "No insights generated yet. Click to analyze today's activity."}
-                  </p>
-                </ScrollArea>
-              )}
-            </div>
-            <Button 
-              variant="outline" 
-              className="mt-4 border-primary/20 hover:bg-primary/20 text-primary w-full"
-              onClick={fetchAiSummary}
-              disabled={isAiLoading}
-            >
-              <Zap className="w-4 h-4 mr-2" /> 
-              {isAiLoading ? "Analyzing..." : "Refresh Insights"}
+          <CardContent>
+            <ul className="space-y-3 mb-6">
+              {['Incline Bench Press', 'Cable Flyes', 'Dips (Weighted)', 'Tricep Pushdowns'].map((ex, i) => (
+                <li key={i} className="flex items-center gap-3 text-sm text-muted-foreground">
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                  {ex}
+                </li>
+              ))}
+            </ul>
+            <Button className="w-full gradient-button group">
+              Start Workout <ArrowUpRight className="ml-2 w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
             </Button>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Revenue Chart */}
-        <Card className="glass-card border-none">
-          <CardHeader>
-            <CardTitle className="text-lg font-headline flex items-center gap-2">
-              <CircleDollarSign className="w-5 h-5 text-accent" /> Revenue Distribution
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="h-[250px]">
-            <ChartContainer config={chartConfig} className="h-full w-full">
-              <BarChart data={revenueData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} dy={10} />
-                <Tooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="revenue" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} barSize={32} />
-              </BarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-
-        {/* Attendance Chart */}
-        <Card className="glass-card border-none">
-          <CardHeader>
-            <CardTitle className="text-lg font-headline flex items-center gap-2">
-              <CalendarCheck className="w-5 h-5 text-emerald-500" /> Hourly Attendance
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="h-[250px]">
-            <ChartContainer config={chartConfig} className="h-full w-full">
-              <LineChart data={attendanceData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} dy={10} />
-                <Tooltip content={<ChartTooltipContent />} />
-                <Line type="stepAfter" dataKey="count" stroke="hsl(var(--chart-3))" strokeWidth={3} dot={{ r: 4, fill: 'hsl(var(--chart-3))', strokeWidth: 2, stroke: 'hsl(var(--background))' }} />
-              </LineChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
+      {/* Quick Stats Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { label: "Check-ins", value: "24", icon: CheckCircle2, sub: "This Month" },
+          { label: "Avg Duration", value: "72m", icon: Clock, sub: "Per Session" },
+          { label: "Class Count", value: "8", icon: Dumbbell, sub: "Yoga & HIIT" },
+          { label: "Last Session", value: "Today", icon: User, sub: "06:15 AM" },
+        ].map((stat, idx) => (
+          <Card key={idx} className="glass-card border-none hover:neon-border transition-all duration-300">
+            <CardContent className="p-4 flex flex-col items-center text-center">
+              <div className="p-2 bg-primary/10 rounded-xl mb-3">
+                <stat.icon className="w-5 h-5 text-primary" />
+              </div>
+              <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{stat.label}</p>
+              <h4 className="text-xl font-black mt-1">{stat.value}</h4>
+              <p className="text-[9px] text-muted-foreground/60 mt-0.5">{stat.sub}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
+
+      {/* Upcoming Classes */}
+      <Card className="glass-card border-none">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-lg font-headline font-bold">Upcoming Classes</CardTitle>
+          <Button variant="ghost" className="text-primary hover:bg-primary/10 text-xs font-bold">VIEW ALL</Button>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {[
+              { time: "06:00 PM", name: "Heavy Bag HIIT", instructor: "Coach Mike", level: "Advanced" },
+              { time: "07:30 PM", name: "Power Yoga", instructor: "Sarah J.", level: "Intermediate" },
+            ].map((cls, i) => (
+              <div key={i} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-primary/20 transition-colors group cursor-pointer">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center font-bold text-primary">
+                    {cls.time.split(' ')[0]}
+                  </div>
+                  <div>
+                    <p className="font-bold text-foreground group-hover:text-primary transition-colors">{cls.name}</p>
+                    <p className="text-xs text-muted-foreground">{cls.instructor} • {cls.level}</p>
+                  </div>
+                </div>
+                <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
-
-// Icons import fix
-import { 
-  CircleDollarSign, 
-  CalendarCheck 
-} from "lucide-react";
-import { cn } from "@/lib/utils";

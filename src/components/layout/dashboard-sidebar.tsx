@@ -5,15 +5,14 @@ import { usePathname } from "next/navigation";
 import { 
   Dumbbell, 
   LayoutDashboard, 
-  Users, 
+  User, 
   CreditCard, 
   CalendarCheck, 
   BicepsFlexed, 
   CircleDollarSign, 
-  BarChart3, 
-  FileText, 
-  Settings,
-  LogOut
+  LogOut,
+  Bell,
+  Settings
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -29,14 +28,11 @@ import { cn } from "@/lib/utils";
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-  { icon: Users, label: "Members", href: "/dashboard/members" },
-  { icon: CreditCard, label: "Membership Plans", href: "/dashboard/plans" },
+  { icon: User, label: "Membership", href: "/dashboard/membership" },
+  { icon: BicepsFlexed, label: "Workout Plan", href: "/dashboard/workouts" },
   { icon: CalendarCheck, label: "Attendance", href: "/dashboard/attendance" },
-  { icon: BicepsFlexed, label: "Workout Plans", href: "/dashboard/workouts" },
   { icon: CircleDollarSign, label: "Payments", href: "/dashboard/payments" },
-  { icon: BarChart3, label: "Analytics", href: "/dashboard/analytics" },
-  { icon: FileText, label: "Reports", href: "/dashboard/reports" },
-  { icon: Settings, label: "Settings", href: "/dashboard/settings" },
+  { icon: Settings, label: "Profile Settings", href: "/dashboard/profile" },
 ];
 
 export function DashboardSidebar() {
@@ -44,20 +40,20 @@ export function DashboardSidebar() {
 
   return (
     <Sidebar className="border-r border-white/5 sidebar-gradient">
-      <SidebarHeader className="h-16 flex items-center px-6">
+      <SidebarHeader className="h-20 flex items-center px-6">
         <Link href="/dashboard" className="flex items-center gap-3">
-          <div className="p-1.5 bg-primary/20 rounded-lg border border-primary/20">
+          <div className="p-2 bg-primary/10 rounded-2xl border border-primary/20 shadow-[0_0_20px_rgba(134,204,36,0.2)]">
             <Dumbbell className="w-6 h-6 text-primary" />
           </div>
-          <span className="font-headline font-bold text-xl tracking-tight text-foreground">
-            FitAdmin
+          <span className="font-headline font-black text-2xl tracking-tighter text-foreground text-neon uppercase italic">
+            CORE<span className="text-primary">FORCE</span>
           </span>
         </Link>
       </SidebarHeader>
       
       <SidebarSeparator className="bg-white/5 mx-6" />
       
-      <SidebarContent className="px-4 py-6">
+      <SidebarContent className="px-4 py-8">
         <SidebarMenu>
           {menuItems.map((item) => (
             <SidebarMenuItem key={item.label}>
@@ -65,18 +61,18 @@ export function DashboardSidebar() {
                 asChild 
                 isActive={pathname === item.href}
                 className={cn(
-                  "h-11 px-4 rounded-xl transition-all duration-200 group",
+                  "h-12 px-4 rounded-2xl transition-all duration-300 group",
                   pathname === item.href 
-                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" 
-                    : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                    ? "bg-primary text-primary-foreground shadow-[0_0_20px_rgba(134,204,36,0.3)]" 
+                    : "text-muted-foreground hover:bg-white/5 hover:text-primary"
                 )}
               >
-                <Link href={item.href} className="flex items-center gap-3 w-full">
+                <Link href={item.href} className="flex items-center gap-4 w-full">
                   <item.icon className={cn(
                     "w-5 h-5",
-                    pathname === item.href ? "text-primary-foreground" : "text-muted-foreground group-hover:text-primary"
+                    pathname === item.href ? "text-primary-foreground" : "text-muted-foreground group-hover:text-primary transition-colors"
                   )} />
-                  <span className="font-medium">{item.label}</span>
+                  <span className="font-bold uppercase tracking-tight text-xs">{item.label}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -85,14 +81,22 @@ export function DashboardSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-4">
+        <div className="p-4 rounded-2xl bg-white/5 mb-6 border border-white/5">
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mb-1">Status</p>
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-[0_0_10px_rgba(134,204,36,0.8)]" />
+            <span className="text-xs font-bold text-foreground">Member Active</span>
+          </div>
+        </div>
+        
         <SidebarSeparator className="bg-white/5 mb-4" />
         <SidebarMenuButton 
           asChild 
-          className="h-11 px-4 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+          className="h-12 px-4 rounded-2xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all group"
         >
-          <Link href="/" className="flex items-center gap-3 w-full">
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">Logout</span>
+          <Link href="/" className="flex items-center gap-4 w-full">
+            <LogOut className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
+            <span className="font-bold uppercase tracking-tight text-xs">Sign Out</span>
           </Link>
         </SidebarMenuButton>
       </SidebarFooter>
