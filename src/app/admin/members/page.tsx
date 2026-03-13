@@ -144,19 +144,34 @@ export default function AdminMembersPage() {
       return;
     }
 
-    const expiryDate = new Date(newMember.expiry);
-    const today = new Date();
-    const isActive = expiryDate > today;
-
     const memberData = {
-      ...newMember,
-      status: isActive ? "Active" : "Expired",
+      name: newMember.name,
+      phone: newMember.phone,
+      age: newMember.age,
+      type: newMember.type,
+      expiry: newMember.expiry,
+      apiKey: newMember.apiKey,
       createdAt: serverTimestamp(),
       lastSeen: new Date().toISOString().split('T')[0]
     };
 
-    const docRef = collection(db, "members");
-    addDoc(docRef, memberData)
+    const membersRef = collection(db, "members");
+    addDoc(membersRef, memberData)
+      .then(() => {
+        toast({
+          title: "Member Activated",
+          description: `${newMember.name} has been enrolled in Firestore.`,
+        });
+        setIsAdding(false);
+        setNewMember({
+          name: "",
+          phone: "",
+          age: "",
+          type: "Basic",
+          expiry: "",
+          apiKey: ""
+        });
+      })
       .catch(async (error) => {
         errorEmitter.emit("permission-error", new FirestorePermissionError({
           path: "members",
@@ -164,22 +179,6 @@ export default function AdminMembersPage() {
           requestResourceData: memberData
         }));
       });
-
-    setIsAdding(false);
-    toast({
-      title: "Member Activated",
-      description: `${newMember.name} has been enrolled in Firestore.`,
-    });
-    
-    setNewMember({
-      name: "",
-      phone: "",
-      age: "",
-      type: "Basic",
-      expiry: "",
-      apiKey: ""
-    });
-    setFormError(null);
   };
 
   const handleCopyKey = (key: string, id: string) => {
@@ -216,7 +215,7 @@ export default function AdminMembersPage() {
           <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter text-neon">
             Member <span className="text-primary">Registry</span>
           </h1>
-          <p className="text-muted-foreground mt-1">Firestore Cloud Management</p>
+          <p className="text-muted-foreground mt-1 text-xs uppercase tracking-widest font-bold">Cloud Management Hub</p>
         </div>
         
         <Dialog open={isAdding} onOpenChange={(open) => {
@@ -236,7 +235,7 @@ export default function AdminMembersPage() {
             <DialogHeader>
               <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Gym Member Add</DialogTitle>
               <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                Follow the sequential process to generate credentials
+                Follow the 5-step sequential process to generate credentials
               </DialogDescription>
             </DialogHeader>
             
@@ -353,7 +352,7 @@ export default function AdminMembersPage() {
               <div className="relative w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search by name or key..." 
+                  placeholder="Search by name or API key..." 
                   className="pl-10 bg-white/5 border-white/10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -365,7 +364,7 @@ export default function AdminMembersPage() {
             </CardHeader>
             <CardContent>
               {isMembersLoading ? (
-                <div className="py-20 text-center animate-pulse text-primary uppercase font-black tracking-widest">Connecting to Firestore...</div>
+                <div className="py-20 text-center animate-pulse text-primary uppercase font-black tracking-widest">Syncing Firestore Registry...</div>
               ) : (
                 <Table>
                   <TableHeader>
@@ -465,9 +464,9 @@ export default function AdminMembersPage() {
           <Card className="glass-card border-none bg-primary/5 border border-primary/10 overflow-hidden relative min-h-[400px]">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg font-headline flex items-center gap-2 text-primary font-black uppercase italic tracking-tighter">
-                <Sparkles className="w-5 h-5" /> Smart Retention
+                <Sparkles className="w-5 h-5" /> AI Retention
               </CardTitle>
-              <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">AI Prediction Engine</p>
+              <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Predictive Analytics</p>
             </CardHeader>
             <CardContent className="space-y-4">
               {isAiLoading ? (
@@ -498,7 +497,7 @@ export default function AdminMembersPage() {
                 onClick={fetchRecommendations}
                 disabled={isAiLoading || members.length === 0}
               >
-                Refresh Analysis
+                Refresh Insights
               </Button>
             </CardContent>
           </Card>
