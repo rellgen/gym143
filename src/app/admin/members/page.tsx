@@ -5,16 +5,12 @@ import { useState, useMemo } from "react";
 import { 
   Search, 
   MoreHorizontal, 
-  Edit2, 
   Trash2, 
-  Filter,
   UserPlus,
-  Sparkles,
   Key,
   Copy,
   Check,
-  AlertCircle,
-  ShieldCheck
+  AlertCircle
 } from "lucide-react";
 import { 
   Table, 
@@ -34,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { 
   Dialog, 
   DialogContent, 
@@ -83,8 +79,7 @@ export default function AdminMembersPage() {
     phone: "",
     age: "",
     type: "Gold",
-    expiry: "",
-    apiKey: ""
+    expiry: ""
   });
 
   const filteredMembers = members.filter(m => 
@@ -94,7 +89,7 @@ export default function AdminMembersPage() {
 
   const handleEnrollAndSave = async () => {
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiry) {
-      setFormError("Please fill all fields (1-4) before enrolling.");
+      setFormError("Please fill all fields (1-4) before generating key.");
       return;
     }
     
@@ -119,7 +114,7 @@ export default function AdminMembersPage() {
       .then(() => {
         toast({
           title: "Enrollment Successful",
-          description: `Key generated: ${generatedKey}. Data saved to Firestore.`,
+          description: `Key generated: ${generatedKey}. Saved to Cloud.`,
         });
         setIsAdding(false);
         setNewMember({
@@ -127,8 +122,7 @@ export default function AdminMembersPage() {
           phone: "",
           age: "",
           type: "Gold",
-          expiry: "",
-          apiKey: ""
+          expiry: ""
         });
       })
       .catch(async (error) => {
@@ -163,7 +157,7 @@ export default function AdminMembersPage() {
 
     toast({
       title: "Member Removed",
-      description: "Data purged from registry.",
+      description: "Access revoked and data purged.",
     });
   };
 
@@ -179,10 +173,7 @@ export default function AdminMembersPage() {
         
         <Dialog open={isAdding} onOpenChange={(open) => {
           setIsAdding(open);
-          if (!open) {
-            setFormError(null);
-            setNewMember(prev => ({ ...prev, apiKey: "" }));
-          }
+          if (!open) setFormError(null);
         }}>
           <DialogTrigger asChild>
             <Button className="gradient-button gap-2 px-6">
@@ -192,9 +183,9 @@ export default function AdminMembersPage() {
           <DialogContent className="glass-card border-white/10 sm:max-w-[500px] overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
             <DialogHeader>
-              <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Gym Member Add</DialogTitle>
+              <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-primary">Member Enrollment</DialogTitle>
               <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                Sequential Enrollment Flow (Firestore Persistent)
+                Step-by-Step Registry Creation (Firebase Cloud)
               </DialogDescription>
             </DialogHeader>
             
@@ -210,7 +201,7 @@ export default function AdminMembersPage() {
                 <div className="space-y-1.5">
                   <Label className="text-[10px] uppercase font-black text-muted-foreground">1. Member Name</Label>
                   <Input 
-                    placeholder="Enter Name" 
+                    placeholder="Full Name" 
                     className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
                     value={newMember.name}
                     onChange={(e) => setNewMember({...newMember, name: e.target.value})}
@@ -219,7 +210,7 @@ export default function AdminMembersPage() {
                 <div className="space-y-1.5">
                   <Label className="text-[10px] uppercase font-black text-muted-foreground">2. Phone Number</Label>
                   <Input 
-                    placeholder="Enter Phone" 
+                    placeholder="Contact Number" 
                     className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
                     value={newMember.phone}
                     onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
@@ -230,7 +221,7 @@ export default function AdminMembersPage() {
                     <Label className="text-[10px] uppercase font-black text-muted-foreground">3. Age</Label>
                     <Input 
                       type="number"
-                      placeholder="Enter Age" 
+                      placeholder="Age" 
                       className="bg-white/5 border-white/10 h-11 focus:border-primary/50"
                       value={newMember.age}
                       onChange={(e) => setNewMember({...newMember, age: e.target.value})}
@@ -265,13 +256,13 @@ export default function AdminMembersPage() {
                   onClick={handleEnrollAndSave}
                   className="w-full bg-primary text-primary-foreground font-black uppercase tracking-tighter h-12 shadow-[0_0_20px_rgba(134,204,36,0.3)] hover:brightness-110 transition-all mt-4"
                 >
-                  5. Generate API Key & Save
+                  5. Generate API Key & Save to Cloud
                 </Button>
               </div>
             </div>
             
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setIsAdding(false)} className="hover:bg-white/5 font-black uppercase text-xs">Close</Button>
+              <Button variant="ghost" onClick={() => setIsAdding(false)} className="hover:bg-white/5 font-black uppercase text-xs">Cancel</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -283,7 +274,7 @@ export default function AdminMembersPage() {
             <div className="relative w-full max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
-                placeholder="Search by name or API key..." 
+                placeholder="Filter by name or API key..." 
                 className="pl-10 bg-white/5 border-white/10"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -292,7 +283,7 @@ export default function AdminMembersPage() {
           </CardHeader>
           <CardContent>
             {isMembersLoading ? (
-              <div className="py-20 text-center animate-pulse text-primary uppercase font-black tracking-widest">Syncing Firestore Registry...</div>
+              <div className="py-20 text-center animate-pulse text-primary uppercase font-black tracking-widest">Accessing Firestore Registry...</div>
             ) : (
               <Table>
                 <TableHeader>
