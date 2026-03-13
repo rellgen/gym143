@@ -22,9 +22,11 @@ import { dailyGymActivitySummary, DailyGymActivitySummaryOutput } from "@/ai/flo
 import { 
   ChartContainer, 
   ChartTooltip, 
-  ChartTooltipContent 
+  ChartTooltipContent,
+  type ChartConfig
 } from "@/components/ui/chart";
 import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import { cn } from "@/lib/utils";
 
 const chartData = [
   { name: "Mon", signups: 12 },
@@ -35,6 +37,13 @@ const chartData = [
   { name: "Sat", signups: 30 },
   { name: "Sun", signups: 28 },
 ];
+
+const chartConfig = {
+  signups: {
+    label: "Signups",
+    color: "hsl(var(--primary))",
+  },
+} satisfies ChartConfig;
 
 export default function AdminDashboardPage() {
   const [summary, setSummary] = useState<DailyGymActivitySummaryOutput | null>(null);
@@ -141,32 +150,34 @@ export default function AdminDashboardPage() {
             </div>
           </CardHeader>
           <CardContent className="h-[250px] pt-4">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData}>
-                <XAxis 
-                  dataKey="name" 
-                  stroke="hsl(var(--muted-foreground))" 
-                  fontSize={10} 
-                  tickLine={false} 
-                  axisLine={false} 
-                  fontWeight="bold"
-                />
-                <YAxis 
-                  stroke="hsl(var(--muted-foreground))" 
-                  fontSize={10} 
-                  tickLine={false} 
-                  axisLine={false} 
-                  fontWeight="bold"
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar 
-                  dataKey="signups" 
-                  fill="hsl(var(--primary))" 
-                  radius={[4, 4, 0, 0]} 
-                  opacity={0.8}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+            <ChartContainer config={chartConfig} className="h-full w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData}>
+                  <XAxis 
+                    dataKey="name" 
+                    stroke="hsl(var(--muted-foreground))" 
+                    fontSize={10} 
+                    tickLine={false} 
+                    axisLine={false} 
+                    fontWeight="bold"
+                  />
+                  <YAxis 
+                    stroke="hsl(var(--muted-foreground))" 
+                    fontSize={10} 
+                    tickLine={false} 
+                    axisLine={false} 
+                    fontWeight="bold"
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar 
+                    dataKey="signups" 
+                    fill="var(--color-signups)" 
+                    radius={[4, 4, 0, 0]} 
+                    opacity={0.8}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
           </CardContent>
         </Card>
       </div>
@@ -204,5 +215,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-import { cn } from "@/lib/utils";
