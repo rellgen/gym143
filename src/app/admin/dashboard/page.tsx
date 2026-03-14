@@ -39,50 +39,43 @@ const growthData = [
   { name: "Sun", signups: 28 },
 ];
 
-const revenueData = [
-  { month: "Jan", revenue: 32000 },
-  { month: "Feb", revenue: 35000 },
-  { month: "Mar", revenue: 31000 },
-  { month: "Apr", revenue: 38000 },
-  { month: "May", revenue: 42500 },
-];
-
-const attendanceData = [
-  { time: "6am", count: 45 },
-  { time: "9am", count: 32 },
-  { time: "12pm", count: 28 },
-  { time: "3pm", count: 35 },
-  { time: "6pm", count: 84 },
-  { time: "9pm", count: 52 },
-];
-
 const chartConfig = {
   signups: { label: "Signups", color: "hsl(var(--primary))" },
-  revenue: { label: "Revenue", color: "hsl(var(--primary))" },
-  count: { label: "Attendees", color: "hsl(var(--primary))" },
 } satisfies ChartConfig;
 
 export default function AdminDashboardPage() {
   const [summary, setSummary] = useState<DailyGymActivitySummaryOutput | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
+  const [stats, setStats] = useState({
+    total: 0,
+    active: 0,
+    expired: 0
+  });
 
   useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem("gym_members") || "[]");
+    const total = saved.length;
+    const active = saved.filter((m: any) => new Date(m.expiryDate) > new Date()).length;
+    setStats({
+      total,
+      active,
+      expired: total - active
+    });
+
     async function fetchSummary() {
       setIsLoadingSummary(true);
       try {
         const result = await dailyGymActivitySummary({
           currentDate: new Date().toLocaleDateString(),
-          newSignUps: ["John Doe (Gold)", "Jane Smith (Premium)", "Mike Ross (Basic)"],
+          newSignUps: saved.slice(-3).map((m: any) => `${m.name} (${m.type})`),
           attendanceHighlights: ["Morning HIIT: 95% capacity", "Evening Yoga: 88% capacity"],
           pendingIssues: ["Treadmill 4 maintenance required", "Water cooler filter replacement"]
         });
         setSummary(result);
       } catch (e: any) {
-        // Handle Quota Exhaustion (429) Error
         if (e.message?.includes('429') || e.message?.includes('quota')) {
           setSummary({ summary: "AI Summary is currently unavailable due to API rate limits. Please try again in a few minutes." });
         } else {
-          console.error("AI Briefing failed:", e);
           setSummary({ summary: "Unable to generate daily briefing at this time." });
         }
       } finally {
@@ -100,24 +93,23 @@ export default function AdminDashboardPage() {
             Admin <span className="text-primary">Headquarters</span>
           </h1>
           <p className="text-muted-foreground mt-1 flex items-center gap-2">
-            <Activity className="w-3 h-3 text-primary" /> System Online • 4 Admins Active
+            <Activity className="w-3 h-3 text-primary" /> Registry Online • Local Sync Active
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Button asChild className="gradient-button gap-2">
             <Link href="/admin/members">
-              <UserPlus className="w-4 h-4" /> New Member
+              <UserPlus className="w-4 h-4" /> New Enrollment
             </Link>
           </Button>
         </div>
       </div>
 
-      {/* Top Level Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { label: "Total Members", value: "1,248", icon: Users, trend: "+12%", color: "text-primary" },
-          { label: "Active Members", value: "1,102", icon: UserCheck, trend: "88%", color: "text-emerald-500" },
-          { label: "Expired", value: "46", icon: UserX, trend: "4%", color: "text-rose-500" },
+          { label: "Total Members", value: stats.total.toLocaleString(), icon: Users, trend: "Registry", color: "text-primary" },
+          { label: "Active Members", value: stats.active.toLocaleString(), icon: UserCheck, trend: "Verified", color: "text-emerald-500" },
+          { label: "Expired", value: stats.expired.toLocaleString(), icon: UserX, trend: "Blocked", color: "text-rose-500" },
           { label: "Today Attendance", value: "84", icon: CalendarCheck, trend: "Live", color: "text-sky-500" },
           { label: "Monthly Revenue", value: "$42,500", icon: CircleDollarSign, trend: "+8.4%", color: "text-emerald-400" },
         ].map((stat, idx) => (
@@ -139,7 +131,6 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* AI Daily Summary */}
         <Card className="lg:col-span-1 glass-card border-none bg-primary/5 border border-primary/20 overflow-hidden relative">
           <div className="absolute top-0 right-0 p-4 opacity-5">
             <Sparkles className="w-24 h-24 text-primary" />
@@ -158,7 +149,7 @@ export default function AdminDashboardPage() {
               </div>
             ) : (
               <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line bg-white/5 p-4 rounded-2xl border border-white/5">
-                {summary?.summary || "Analyzing daily data..."}
+                {summary?.summary || "Analyzing local registry data..."}
               </div>
             )}
             <Button 
@@ -171,10 +162,9 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Growth Chart */}
         <Card className="lg:col-span-2 glass-card border-none">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-headline font-black uppercase tracking-widest text-muted-foreground">Weekly Signup Velocity</CardTitle>
+            <CardTitle className="text-sm font-headline font-black uppercase tracking-widest text-muted-foreground">Signup Velocity</CardTitle>
           </CardHeader>
           <CardContent className="h-[250px] pt-4">
             <ChartContainer config={chartConfig} className="h-full w-full">

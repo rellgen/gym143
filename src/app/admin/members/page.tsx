@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { 
   Search, 
   Trash2, 
@@ -37,18 +37,10 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { useFirestore, useCollection } from "@/firebase";
-import { collection, addDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
-import { errorEmitter } from "@/firebase/error-emitter";
-import { FirestorePermissionError } from "@/firebase/errors";
 
 export default function AdminMembersPage() {
   const { toast } = useToast();
-  const db = useFirestore();
-  
-  const membersCollection = useMemo(() => db ? collection(db, "members") : null, [db]);
-  const { data: members = [], loading: isMembersLoading } = useCollection(membersCollection);
-
+  const [members, setMembers] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -61,6 +53,18 @@ export default function AdminMembersPage() {
     apiKey: ""
   });
 
+  useEffect(() => {
+    const saved = localStorage.getItem("gym_members");
+    if (saved) {
+      setMembers(JSON.parse(saved));
+    }
+  }, []);
+
+  const saveToLocal = (updatedMembers: any[]) => {
+    setMembers(updatedMembers);
+    localStorage.setItem("gym_members", JSON.stringify(updatedMembers));
+  };
+
   const generateRandomKey = () => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
     const segment = (len: number) => Array.from({length: len}, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
@@ -68,62 +72,45 @@ export default function AdminMembersPage() {
     setNewMember(prev => ({ ...prev, apiKey: key }));
   };
 
-  const handleSaveMember = async () => {
+  const handleSaveMember = () => {
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiryDate || !newMember.apiKey) {
       setFormError("ERROR: Complete all steps, including API key generation.");
       return;
     }
     
-    if (!db) return;
-
-    setFormError(null);
-    
     const memberData = {
-      name: newMember.name,
-      phone: newMember.phone,
-      age: newMember.age,
-      type: "Premium", 
-      expiryDate: newMember.expiryDate,
-      apiKey: newMember.apiKey,
-      createdAt: serverTimestamp(),
-      lastSeen: new Date().toISOString().split('T')[0],
-      status: "Active"
+      id: crypto.randomUUID(),
+      ...newMember,
+      type: "Premium",
+      status: "Active",
+      createdAt: new Date().toISOString(),
     };
 
-    const membersRef = collection(db, "members");
-    
-    addDoc(membersRef, memberData)
-      .then(() => {
-        toast({
-          title: "Cloud Registry Updated",
-          description: `Member ${newMember.name} has been enrolled successfully.`,
-        });
-        setIsAdding(false);
-        setNewMember({
-          name: "",
-          phone: "",
-          age: "",
-          expiryDate: "",
-          apiKey: ""
-        });
-      })
-      .catch(async () => {
-        errorEmitter.emit("permission-error", new FirestorePermissionError({
-          path: "members",
-          operation: "create",
-          requestResourceData: memberData
-        }));
-      });
+    const updated = [...members, memberData];
+    saveToLocal(updated);
+
+    toast({
+      title: "Registry Updated",
+      description: `Member ${newMember.name} has been enrolled successfully.`,
+    });
+
+    setIsAdding(false);
+    setNewMember({
+      name: "",
+      phone: "",
+      age: "",
+      expiryDate: "",
+      apiKey: ""
+    });
+    setFormError(null);
   };
 
   const handleDeleteMember = (id: string) => {
-    if (!db) return;
-    const docRef = doc(db, "members", id);
-    deleteDoc(docRef).catch(async () => {
-      errorEmitter.emit("permission-error", new FirestorePermissionError({
-        path: `members/${id}`,
-        operation: "delete"
-      }));
+    const updated = members.filter(m => m.id !== id);
+    saveToLocal(updated);
+    toast({
+      title: "Member Removed",
+      description: "Member record has been purged from the registry.",
     });
   };
 
@@ -140,7 +127,7 @@ export default function AdminMembersPage() {
             Member <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase tracking-widest font-black flex items-center gap-2">
-            <ShieldCheck className="w-3 h-3 text-primary" /> Firestore Permanent Cloud Hub
+            <ShieldCheck className="w-3 h-3 text-primary" /> Permanent Local Registry Hub
           </p>
         </div>
         
@@ -155,7 +142,7 @@ export default function AdminMembersPage() {
               <DialogHeader>
                 <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">New Enrollment</DialogTitle>
                 <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">
-                  Permanent Firestore Sync Protocol
+                  Sequential Entry Protocol
                 </DialogDescription>
               </DialogHeader>
             </div>
@@ -235,7 +222,7 @@ export default function AdminMembersPage() {
                   onClick={handleSaveMember}
                   className="w-full gradient-button h-14 rounded-2xl text-lg font-black mt-4 shadow-lg"
                 >
-                  SAVE MEMBER TO CLOUD
+                  SAVE MEMBER RECORD
                 </Button>
               </div>
             </div>
@@ -247,7 +234,7 @@ export default function AdminMembersPage() {
         <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 bg-white/5 px-8 py-6">
           <div>
             <CardTitle className="text-xl font-black uppercase italic text-foreground tracking-tighter">Live <span className="text-primary">Registry</span></CardTitle>
-            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Active Firestore Database Records</CardDescription>
+            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Active Member Database Records</CardDescription>
           </div>
           <div className="relative w-full max-sm:w-full max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -260,69 +247,62 @@ export default function AdminMembersPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {isMembersLoading ? (
-            <div className="py-24 text-center">
-              <RefreshCw className="animate-spin w-8 h-8 text-primary mx-auto mb-4" />
-              <p className="text-primary uppercase font-black tracking-widest text-xs">Synchronizing Firestore...</p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader className="bg-white/5">
-                <TableRow className="border-white/5 hover:bg-transparent">
-                  <TableHead className="text-muted-foreground uppercase font-black text-[10px] pl-8">Member Profile</TableHead>
-                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Security Key</TableHead>
-                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Expiry</TableHead>
-                  <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px] pr-8">Actions</TableHead>
+          <Table>
+            <TableHeader className="bg-white/5">
+              <TableRow className="border-white/5 hover:bg-transparent">
+                <TableHead className="text-muted-foreground uppercase font-black text-[10px] pl-8">Member Profile</TableHead>
+                <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Security Key</TableHead>
+                <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Expiry</TableHead>
+                <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px] pr-8">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredMembers.map((member: any) => (
+                <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group">
+                  <TableCell className="pl-8 py-5">
+                    <div className="flex items-center gap-4">
+                      <Avatar className="w-10 h-10 border-2 border-white/10 group-hover:border-primary transition-all">
+                        <AvatarImage src={`https://picsum.photos/seed/${member.id}/100/100`} />
+                        <AvatarFallback className="bg-primary/10 text-primary font-black uppercase text-xs">{member.name?.substring(0, 2)}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-black text-foreground text-sm uppercase tracking-tight italic leading-none mb-1">{member.name}</p>
+                        <p className="text-[9px] text-muted-foreground font-bold">{member.phone} • {member.age} YRS</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <code className="text-[11px] bg-primary/10 text-primary px-3 py-1.5 rounded-lg border border-primary/20 font-mono font-black tracking-widest">
+                      {member.apiKey}
+                    </code>
+                  </TableCell>
+                  <TableCell className="text-[10px] font-black uppercase text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <CalendarDays className="w-3 h-3 text-primary" />
+                      {member.expiryDate}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right pr-8">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-9 w-9 hover:bg-rose-50/10 text-rose-500 transition-colors"
+                      onClick={() => handleDeleteMember(member.id)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredMembers.map((member: any) => (
-                  <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group">
-                    <TableCell className="pl-8 py-5">
-                      <div className="flex items-center gap-4">
-                        <Avatar className="w-10 h-10 border-2 border-white/10 group-hover:border-primary transition-all">
-                          <AvatarImage src={`https://picsum.photos/seed/${member.id}/100/100`} />
-                          <AvatarFallback className="bg-primary/10 text-primary font-black uppercase text-xs">{member.name?.substring(0, 2)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-black text-foreground text-sm uppercase tracking-tight italic leading-none mb-1">{member.name}</p>
-                          <p className="text-[9px] text-muted-foreground font-bold">{member.phone} • {member.age} YRS</p>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <code className="text-[11px] bg-primary/10 text-primary px-3 py-1.5 rounded-lg border border-primary/20 font-mono font-black tracking-widest">
-                        {member.apiKey}
-                      </code>
-                    </TableCell>
-                    <TableCell className="text-[10px] font-black uppercase text-muted-foreground">
-                      <div className="flex items-center gap-2">
-                        <CalendarDays className="w-3 h-3 text-primary" />
-                        {member.expiryDate}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right pr-8">
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-9 w-9 hover:bg-rose-500/10 text-rose-500 transition-colors"
-                        onClick={() => handleDeleteMember(member.id)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {filteredMembers.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center py-16 text-muted-foreground uppercase font-black tracking-widest text-xs italic">
-                      No Records in Cloud Hub
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          )}
+              ))}
+              {filteredMembers.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center py-16 text-muted-foreground uppercase font-black tracking-widest text-xs italic">
+                    No Records in Registry
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

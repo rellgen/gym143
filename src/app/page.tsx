@@ -15,12 +15,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useFirestore } from "@/firebase";
-import { collection, query, where, getDocs } from "firebase/firestore";
 
 export default function LoginPage() {
   const router = useRouter();
-  const db = useFirestore();
 
   const [view, setView] = useState<'client' | 'admin'>('client');
   const [apiKey, setApiKey] = useState('');
@@ -30,36 +27,19 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const handleClientLogin = async (e: React.FormEvent) => {
+  const handleClientLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!db) {
-      setError("Cloud services not initialized. Please refresh.");
-      return;
-    }
-    
     setIsLoading(true);
     setError(null);
     
     const normalizedKey = apiKey.trim().toUpperCase();
+    const savedMembers = JSON.parse(localStorage.getItem("gym_members") || "[]");
     
-    try {
-      const membersRef = collection(db, "members");
-      const q = query(membersRef, where("apiKey", "==", normalizedKey));
-      const querySnapshot = await getDocs(q);
+    const member = savedMembers.find((m: any) => m.apiKey.toUpperCase() === normalizedKey);
 
-      if (!querySnapshot.empty) {
-        const memberDoc = querySnapshot.docs[0];
-        const member = memberDoc.data();
-        
-        const expiryDateStr = member.expiryDate;
-        
-        if (!expiryDateStr) {
-          setError('CRITICAL: No expiry data found for this key. Contact HQ.');
-          setIsLoading(false);
-          return;
-        }
-
-        const expiry = new Date(expiryDateStr);
+    setTimeout(() => {
+      if (member) {
+        const expiry = new Date(member.expiryDate);
         const today = new Date();
         const isActive = expiry > today;
 
@@ -69,27 +49,24 @@ export default function LoginPage() {
             role: 'member',
             userName: member.name,
             membershipPlan: member.type || "Premium",
-            expiryDate: expiryDateStr,
+            expiryDate: member.expiryDate,
             phone: member.phone || "N/A",
             age: member.age || "N/A",
-            id: memberDoc.id,
+            id: member.id,
           }));
-          
           setTimeout(() => router.push('/dashboard'), 1000);
         } else {
-          setError(`ACCESS DENIED: Membership expired on ${expiryDateStr}.`);
+          setError(`ACCESS DENIED: Membership expired on ${member.expiryDate}.`);
+          setIsLoading(false);
         }
       } else {
-        setError('UNAUTHORIZED: No matching key found in Cloud Registry.');
+        setError('UNAUTHORIZED: No matching key found in Registry.');
+        setIsLoading(false);
       }
-    } catch (err: any) {
-      setError(`CLOUD ERROR: ${err.message || "Failed to verify credentials."}`);
-    } finally {
-      setIsLoading(false);
-    }
+    }, 800);
   };
 
-  const handleAdminLogin = async (e: React.FormEvent) => {
+  const handleAdminLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
@@ -138,7 +115,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-5xl font-headline font-black text-foreground tracking-tighter text-neon uppercase italic">CORE<span className="text-primary">FORCE</span></h1>
           <p className="text-muted-foreground mt-3 font-black tracking-widest uppercase text-[10px] opacity-80">
-            {view === 'admin' ? 'Restricted Access • Admin HQ' : 'Elite Access • Cloud Key Verification'}
+            {view === 'admin' ? 'Restricted Access • Admin HQ' : 'Elite Access • Identity Verification'}
           </p>
         </div>
 
@@ -152,7 +129,7 @@ export default function LoginPage() {
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               {view === 'admin' 
                 ? 'Identify for Command Center Entry' 
-                : 'Input your Cloud API Security Key'}
+                : 'Input your Security Key'}
             </CardDescription>
           </CardHeader>
           
@@ -160,7 +137,7 @@ export default function LoginPage() {
             {view === 'client' ? (
               <form onSubmit={handleClientLogin} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="apiKey" className="text-[10px] uppercase tracking-widest font-black text-muted-foreground ml-1">API Security Key</Label>
+                  <Label htmlFor="apiKey" className="text-[10px] uppercase tracking-widest font-black text-muted-foreground ml-1">Security Key</Label>
                   <div className="relative">
                     <Key className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-primary/40" />
                     <Input 
@@ -175,7 +152,7 @@ export default function LoginPage() {
                   </div>
                 </div>
                 <Button type="submit" className="w-full gradient-button h-14 mt-4 rounded-2xl text-lg" disabled={isLoading || success}>
-                  {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Verify Cloud Key"}
+                  {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Verify Identity"}
                 </Button>
               </form>
             ) : (
@@ -226,8 +203,8 @@ export default function LoginPage() {
             {success && (
               <Alert className="bg-primary/10 border-primary/20 text-primary animate-in fade-in slide-in-from-top-2 rounded-xl">
                 <CheckCircle2 className="h-4 w-4" />
-                <AlertTitle className="text-[10px] font-black uppercase tracking-tight">Cloud Authenticated</AlertTitle>
-                <AlertDescription className="text-[10px] font-bold">Synchronizing Member Hub...</AlertDescription>
+                <AlertTitle className="text-[10px] font-black uppercase tracking-tight">Authenticated</AlertTitle>
+                <AlertDescription className="text-[10px] font-bold">Opening Hub...</AlertDescription>
               </Alert>
             )}
           </CardContent>

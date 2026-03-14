@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { 
   Key, 
   Search, 
@@ -27,20 +28,19 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { useFirestore, useCollection } from "@/firebase";
-import { collection, deleteDoc, doc } from "firebase/firestore";
-import { errorEmitter } from "@/firebase/error-emitter";
-import { FirestorePermissionError } from "@/firebase/errors";
 
 export default function ApiKeysPage() {
   const { toast } = useToast();
-  const db = useFirestore();
-  
-  const membersCollection = useMemo(() => db ? collection(db, "members") : null, [db]);
-  const { data: members = [], loading } = useCollection(membersCollection);
-
+  const [members, setMembers] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("gym_members");
+    if (saved) {
+      setMembers(JSON.parse(saved));
+    }
+  }, []);
 
   const handleCopy = (key: string) => {
     navigator.clipboard.writeText(key);
@@ -53,13 +53,12 @@ export default function ApiKeysPage() {
   };
 
   const handleDelete = (id: string) => {
-    if (!db) return;
-    const docRef = doc(db, "members", id);
-    deleteDoc(docRef).catch(async () => {
-      errorEmitter.emit("permission-error", new FirestorePermissionError({
-        path: `members/${id}`,
-        operation: "delete"
-      }));
+    const updated = members.filter(m => m.id !== id);
+    setMembers(updated);
+    localStorage.setItem("gym_members", JSON.stringify(updated));
+    toast({
+      title: "Member Purged",
+      description: "Access key and member data removed from registry.",
     });
   };
 
@@ -69,9 +68,7 @@ export default function ApiKeysPage() {
   );
 
   const activeCount = members.filter(m => {
-    const expiryDateStr = m.expiryDate || m.expiry;
-    if (!expiryDateStr) return false;
-    const expiry = new Date(expiryDateStr);
+    const expiry = new Date(m.expiryDate);
     return expiry > new Date();
   }).length;
 
@@ -84,11 +81,11 @@ export default function ApiKeysPage() {
           <h1 className="text-4xl font-headline font-black text-foreground tracking-tight uppercase italic">
             Access <span className="text-primary">Shield</span>
           </h1>
-          <p className="text-muted-foreground mt-1">Real-time Firebase API Security Management.</p>
+          <p className="text-muted-foreground mt-1">Real-time Security Token Management.</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="border-white/10 hover:bg-white/5 font-black uppercase text-xs">
-            <ShieldAlert className="w-4 h-4 mr-2 text-primary" /> Cloud Audit
+            <ShieldAlert className="w-4 h-4 mr-2 text-primary" /> Audit Logs
           </Button>
         </div>
       </div>
@@ -98,13 +95,13 @@ export default function ApiKeysPage() {
           { label: "Active Keys", value: activeCount, icon: ShieldCheck, color: "text-emerald-500" },
           { label: "Blocked/Expired", value: expiredCount, icon: Ban, color: "text-rose-500" },
           { label: "Total Registry", value: members.length, icon: RefreshCw, color: "text-primary" },
-          { label: "Sync Status", value: loading ? "Syncing..." : "Online", icon: Eye, color: "text-sky-500" },
+          { label: "Registry Status", value: "Offline-Sync", icon: Eye, color: "text-sky-500" },
         ].map((stat, i) => (
           <Card key={i} className="glass-card border-none">
             <CardContent className="p-6">
               <div className="flex justify-between items-center mb-2">
                 <stat.icon className={cn("w-5 h-5", stat.color)} />
-                <Badge variant="outline" className="text-[10px] border-white/5 opacity-50">CLOUD</Badge>
+                <Badge variant="outline" className="text-[10px] border-white/5 opacity-50">REGISTRY</Badge>
               </div>
               <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{stat.label}</p>
               <h3 className="text-2xl font-black mt-1">{stat.value}</h3>
@@ -117,9 +114,9 @@ export default function ApiKeysPage() {
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <div>
             <CardTitle className="text-lg font-black uppercase italic tracking-tighter">Key <span className="text-primary">Manifest</span></CardTitle>
-            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Authorized Member Access Registry (Firestore)</CardDescription>
+            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Authorized Member Access Registry</CardDescription>
           </div>
-          <div className="relative w-full max-w-sm">
+          <div className="relative w-full max-sm:max-w-none max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Filter by name or key..." 
@@ -143,8 +140,7 @@ export default function ApiKeysPage() {
             <TableBody>
               {filtered.map((m) => {
                 const today = new Date();
-                const expiryDateStr = m.expiryDate || m.expiry;
-                const expiry = expiryDateStr ? new Date(expiryDateStr) : new Date(0);
+                const expiry = new Date(m.expiryDate);
                 const isActive = expiry > today;
                 
                 return (
@@ -191,7 +187,7 @@ export default function ApiKeysPage() {
                   </TableRow>
                 );
               })}
-              {filtered.length === 0 && !loading && (
+              {filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-12 text-muted-foreground text-sm uppercase italic">No matching security keys found</TableCell>
                 </TableRow>
