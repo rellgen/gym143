@@ -4,18 +4,13 @@
 import { useState, useMemo } from "react";
 import { 
   Search, 
-  MoreHorizontal, 
   Trash2, 
   UserPlus,
-  Key,
   Copy,
   Check,
   AlertCircle,
   ShieldCheck,
-  Smartphone,
   Calendar,
-  User,
-  MoreVertical
 } from "lucide-react";
 import { 
   Table, 
@@ -25,15 +20,9 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuTrigger 
-} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
@@ -43,7 +32,6 @@ import {
   DialogHeader, 
   DialogTitle, 
   DialogTrigger,
-  DialogFooter
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -86,7 +74,6 @@ export default function AdminMembersPage() {
   );
 
   const handleEnrollAndSave = async () => {
-    // Sequential Validation
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiry) {
       setFormError("CRITICAL ERROR: Please complete all steps (1-4) before final enrollment.");
       return;
@@ -110,7 +97,6 @@ export default function AdminMembersPage() {
 
     const membersRef = collection(db, "members");
     
-    // Step 5: Save to Cloud Registry
     addDoc(membersRef, memberData)
       .then(() => {
         toast({

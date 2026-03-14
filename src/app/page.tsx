@@ -40,7 +40,6 @@ export default function LoginPage() {
     const normalizedKey = apiKey.trim().toUpperCase();
     
     try {
-      // Step: Query live Firestore members collection
       const q = query(collection(db, "members"), where("apiKey", "==", normalizedKey));
       const querySnapshot = await getDocs(q);
 
@@ -61,7 +60,6 @@ export default function LoginPage() {
 
         if (isActive) {
           setSuccess(true);
-          // Standardizing session for dashboard persistence
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: member.name,
@@ -72,12 +70,6 @@ export default function LoginPage() {
             id: memberDoc.id,
           }));
           
-          // Legacy plain storage for specific component compatibility
-          localStorage.setItem("memberName", member.name);
-          localStorage.setItem("expiry", expiryDateStr);
-          localStorage.setItem("plan", member.type || "Gold");
-          localStorage.setItem("phone", member.phone || "N/A");
-
           setTimeout(() => router.push('/dashboard'), 1000);
         } else {
           setError(`ACCESS DENIED: Membership expired on ${expiryDateStr}.`);
@@ -98,7 +90,6 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Admin access remains local-managed for this prototype
     setTimeout(() => {
       if (email === 'gymadmin07@gmail.com' && password === 'Gyamadmin101') {
         setSuccess(true);
@@ -116,7 +107,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background relative overflow-hidden font-body">
-      {/* View Switcher */}
       <div className="absolute top-6 right-6 z-50">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
