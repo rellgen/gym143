@@ -40,11 +40,9 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Normalize key: Trim whitespace and convert to uppercase to match generated format
     const normalizedKey = apiKey.trim().toUpperCase();
     
     try {
-      // Query Firestore for the member with this exact API Key
       const membersRef = collection(db, "members");
       const q = query(membersRef, where("apiKey", "==", normalizedKey));
       const querySnapshot = await getDocs(q);
@@ -53,8 +51,7 @@ export default function LoginPage() {
         const memberDoc = querySnapshot.docs[0];
         const member = memberDoc.data();
         
-        // Use expiryDate (standardized field)
-        const expiryDateStr = member.expiryDate || member.expiry;
+        const expiryDateStr = member.expiryDate;
         
         if (!expiryDateStr) {
           setError('CRITICAL: No expiry data found for this key. Contact HQ.');
@@ -68,7 +65,6 @@ export default function LoginPage() {
 
         if (isActive) {
           setSuccess(true);
-          // Store session data for real-time dashboard display
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: member.name,
@@ -87,7 +83,6 @@ export default function LoginPage() {
         setError('UNAUTHORIZED: No matching key found in Cloud Registry.');
       }
     } catch (err: any) {
-      console.error("Login Error:", err);
       setError(`CLOUD ERROR: ${err.message || "Failed to verify credentials."}`);
     } finally {
       setIsLoading(false);
@@ -100,7 +95,6 @@ export default function LoginPage() {
     setError(null);
     
     setTimeout(() => {
-      // Hardcoded admin credentials for prototype demonstration
       if (email === 'gymadmin07@gmail.com' && password === 'Gyamadmin101') {
         setSuccess(true);
         localStorage.setItem('user_session', JSON.stringify({
@@ -117,7 +111,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background relative overflow-hidden font-body">
-      {/* Background Decor */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[160px]" />
       
       <div className="absolute top-6 right-6 z-50">

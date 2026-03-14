@@ -74,7 +74,7 @@ export default function AdminMembersPage() {
 
   const handleEnrollAndSave = async () => {
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiry) {
-      setFormError("CRITICAL ERROR: Please complete all enrollment steps (1-4).");
+      setFormError("CRITICAL ERROR: Please complete all enrollment steps.");
       return;
     }
     
@@ -88,7 +88,7 @@ export default function AdminMembersPage() {
       phone: newMember.phone,
       age: newMember.age,
       type: newMember.type,
-      expiryDate: newMember.expiry, // Field matches login query
+      expiryDate: newMember.expiry,
       apiKey: generatedKey,
       createdAt: serverTimestamp(),
       lastSeen: new Date().toISOString().split('T')[0],
@@ -113,7 +113,6 @@ export default function AdminMembersPage() {
         });
       })
       .catch(async (error) => {
-        console.error("Firestore Save Error:", error);
         errorEmitter.emit("permission-error", new FirestorePermissionError({
           path: "members",
           operation: "create",
