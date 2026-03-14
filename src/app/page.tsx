@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -31,25 +32,32 @@ export default function LoginPage() {
 
   const handleClientLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!db) return;
+    if (!db) {
+      setError("Cloud services not initialized. Please refresh.");
+      return;
+    }
     
     setIsLoading(true);
     setError(null);
     
+    // Normalize key: Trim whitespace and convert to uppercase to match generated format
     const normalizedKey = apiKey.trim().toUpperCase();
     
     try {
-      // Query Firestore for the member with this API Key
-      const q = query(collection(db, "members"), where("apiKey", "==", normalizedKey));
+      // Query Firestore for the member with this exact API Key
+      const membersRef = collection(db, "members");
+      const q = query(membersRef, where("apiKey", "==", normalizedKey));
       const querySnapshot = await getDocs(q);
 
       if (!querySnapshot.empty) {
         const memberDoc = querySnapshot.docs[0];
         const member = memberDoc.data();
         
+        // Use expiryDate (standardized field)
         const expiryDateStr = member.expiryDate || member.expiry;
+        
         if (!expiryDateStr) {
-          setError('CRITICAL: Data corruption in Cloud Registry. Contact HQ.');
+          setError('CRITICAL: No expiry data found for this key. Contact HQ.');
           setIsLoading(false);
           return;
         }
@@ -60,7 +68,7 @@ export default function LoginPage() {
 
         if (isActive) {
           setSuccess(true);
-          // Store session data in localStorage for dashboard usage
+          // Store session data for real-time dashboard display
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: member.name,
@@ -78,9 +86,9 @@ export default function LoginPage() {
       } else {
         setError('UNAUTHORIZED: No matching key found in Cloud Registry.');
       }
-    } catch (err) {
-      console.error(err);
-      setError('CLOUD SYNC FAILED: Check connectivity.');
+    } catch (err: any) {
+      console.error("Login Error:", err);
+      setError(`CLOUD ERROR: ${err.message || "Failed to verify credentials."}`);
     } finally {
       setIsLoading(false);
     }
@@ -92,7 +100,7 @@ export default function LoginPage() {
     setError(null);
     
     setTimeout(() => {
-      // Hardcoded admin credentials for prototype
+      // Hardcoded admin credentials for prototype demonstration
       if (email === 'gymadmin07@gmail.com' && password === 'Gyamadmin101') {
         setSuccess(true);
         localStorage.setItem('user_session', JSON.stringify({
@@ -104,11 +112,14 @@ export default function LoginPage() {
         setError('Invalid Admin credentials.');
         setIsLoading(false);
       }
-    }, 1200);
+    }, 1000);
   };
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background relative overflow-hidden font-body">
+      {/* Background Decor */}
+      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[160px]" />
+      
       <div className="absolute top-6 right-6 z-50">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -127,8 +138,6 @@ export default function LoginPage() {
         </DropdownMenu>
       </div>
 
-      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[160px]" />
-      
       <div className="z-10 w-full max-w-md px-4">
         <div className="flex flex-col items-center mb-10 animate-in fade-in slide-in-from-top-4 duration-1000">
           <div className="p-5 bg-primary/10 rounded-[2.5rem] mb-5 border border-primary/20 shadow-[0_0_40px_rgba(134,204,36,0.2)]">
@@ -150,7 +159,7 @@ export default function LoginPage() {
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               {view === 'admin' 
                 ? 'Identify for Command Center Entry' 
-                : 'Input your Firestore API Security Key'}
+                : 'Input your Cloud API Security Key'}
             </CardDescription>
           </CardHeader>
           

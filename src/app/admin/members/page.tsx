@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -9,7 +10,6 @@ import {
   Check,
   AlertCircle,
   ShieldCheck,
-  Calendar,
 } from "lucide-react";
 import { 
   Table, 
@@ -74,7 +74,7 @@ export default function AdminMembersPage() {
 
   const handleEnrollAndSave = async () => {
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiry) {
-      setFormError("CRITICAL ERROR: Please complete all steps (1-4) before final enrollment.");
+      setFormError("CRITICAL ERROR: Please complete all enrollment steps (1-4).");
       return;
     }
     
@@ -88,7 +88,7 @@ export default function AdminMembersPage() {
       phone: newMember.phone,
       age: newMember.age,
       type: newMember.type,
-      expiryDate: newMember.expiry, // Matching schema in backend.json
+      expiryDate: newMember.expiry, // Field matches login query
       apiKey: generatedKey,
       createdAt: serverTimestamp(),
       lastSeen: new Date().toISOString().split('T')[0],
@@ -100,8 +100,8 @@ export default function AdminMembersPage() {
     addDoc(membersRef, memberData)
       .then(() => {
         toast({
-          title: "Cloud Hub Synchronized",
-          description: `Generated Access Key: ${generatedKey}. Member is now live.`,
+          title: "Cloud Sync Complete",
+          description: `Key Generated: ${generatedKey}. Member is now live.`,
         });
         setIsAdding(false);
         setNewMember({
@@ -112,7 +112,8 @@ export default function AdminMembersPage() {
           expiry: ""
         });
       })
-      .catch(async () => {
+      .catch(async (error) => {
+        console.error("Firestore Save Error:", error);
         errorEmitter.emit("permission-error", new FirestorePermissionError({
           path: "members",
           operation: "create",
@@ -127,7 +128,7 @@ export default function AdminMembersPage() {
     setTimeout(() => setCopiedId(null), 2000);
     toast({
       title: "Security Token Copied",
-      description: "API Key copied for member transmission.",
+      description: "API Key ready for member use.",
     });
   };
 
@@ -157,7 +158,7 @@ export default function AdminMembersPage() {
             Member <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase tracking-widest font-black flex items-center gap-2">
-            <ShieldCheck className="w-3 h-3 text-primary" /> Active Cloud Management
+            <ShieldCheck className="w-3 h-3 text-primary" /> Permanent Cloud Hub
           </p>
         </div>
         
@@ -173,9 +174,9 @@ export default function AdminMembersPage() {
           <DialogContent className="glass-card border-white/10 sm:max-w-[500px] overflow-hidden p-0">
             <div className="bg-primary/10 p-8 border-b border-white/5">
               <DialogHeader>
-                <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">Enrollment Logic</DialogTitle>
+                <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">Member Enrollment</DialogTitle>
                 <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">
-                  Cloud Synchronization Sequential Flow
+                  Cloud Synchronization Protocol
                 </DialogDescription>
               </DialogHeader>
             </div>
@@ -190,18 +191,18 @@ export default function AdminMembersPage() {
               
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">1. Full Identity</Label>
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">1. Name</Label>
                   <Input 
-                    placeholder="Member Name" 
+                    placeholder="Full Name" 
                     className="bg-white/5 border-white/10 h-12 rounded-xl"
                     value={newMember.name}
                     onChange={(e) => setNewMember({...newMember, name: e.target.value})}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">2. Communication Link</Label>
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">2. Phone</Label>
                   <Input 
-                    placeholder="Phone Number" 
+                    placeholder="Contact Number" 
                     className="bg-white/5 border-white/10 h-12 rounded-xl"
                     value={newMember.phone}
                     onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
@@ -209,7 +210,7 @@ export default function AdminMembersPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">3. Age Index</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">3. Age</Label>
                     <Input 
                       type="number"
                       placeholder="Age" 
@@ -219,7 +220,7 @@ export default function AdminMembersPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">4. Expiry Timeline</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">4. Expiry</Label>
                     <Input 
                       type="date" 
                       className="bg-white/5 border-white/10 h-12 rounded-xl"
@@ -247,12 +248,12 @@ export default function AdminMembersPage() {
         <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 bg-white/5 px-8 py-6">
           <div>
             <CardTitle className="text-xl font-black uppercase italic text-foreground tracking-tighter">Live <span className="text-primary">Registry</span></CardTitle>
-            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Permanent Cloud Records via Firestore</CardDescription>
+            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Active Records in Firestore</CardDescription>
           </div>
-          <div className="relative w-full max-sm:w-full w-max-sm">
+          <div className="relative w-full max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Filter by name or key..." 
+              placeholder="Search members or keys..." 
               className="pl-10 bg-black/20 border-white/10 rounded-xl h-11"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -263,14 +264,14 @@ export default function AdminMembersPage() {
           {isMembersLoading ? (
             <div className="py-24 text-center">
               <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-              <p className="text-primary uppercase font-black tracking-widest text-xs">Accessing Cloud Hub...</p>
+              <p className="text-primary uppercase font-black tracking-widest text-xs">Syncing Cloud Hub...</p>
             </div>
           ) : (
             <Table>
               <TableHeader className="bg-white/5">
                 <TableRow className="border-white/5 hover:bg-transparent">
                   <TableHead className="text-muted-foreground uppercase font-black text-[10px] pl-8">Member Profile</TableHead>
-                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">API Security Key</TableHead>
+                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Security Key</TableHead>
                   <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Plan</TableHead>
                   <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Auth Status</TableHead>
                   <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px] pr-8">Actions</TableHead>
