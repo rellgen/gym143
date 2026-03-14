@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -65,10 +64,11 @@ export default function LoginPage() {
 
         if (isActive) {
           setSuccess(true);
+          // Store session for the dashboard
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: member.name,
-            membershipPlan: member.type || "Gold",
+            membershipPlan: member.type || "Premium",
             expiryDate: expiryDateStr,
             phone: member.phone || "N/A",
             age: member.age || "N/A",
@@ -94,6 +94,7 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
+    // Static admin login for HQ control
     setTimeout(() => {
       if (email === 'gymadmin07@gmail.com' && password === 'Gyamadmin101') {
         setSuccess(true);

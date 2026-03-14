@@ -5,8 +5,6 @@ import {
   Search, 
   Trash2, 
   UserPlus,
-  Copy,
-  Check,
   AlertCircle,
   ShieldCheck,
   RefreshCw,
@@ -51,14 +49,13 @@ export default function AdminMembersPage() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isAdding, setIsAdding] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const [newMember, setNewMember] = useState({
     name: "",
     phone: "",
     age: "",
-    expiry: "",
+    expiryDate: "",
     apiKey: ""
   });
 
@@ -70,8 +67,8 @@ export default function AdminMembersPage() {
   };
 
   const handleSaveMember = async () => {
-    if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiry || !newMember.apiKey) {
-      setFormError("ERROR: Complete all fields and generate an API key.");
+    if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiryDate || !newMember.apiKey) {
+      setFormError("ERROR: Please complete all fields and generate an API key.");
       return;
     }
     
@@ -83,8 +80,8 @@ export default function AdminMembersPage() {
       name: newMember.name,
       phone: newMember.phone,
       age: newMember.age,
-      type: "Premium", // Default tier
-      expiryDate: newMember.expiry,
+      type: "Premium", 
+      expiryDate: newMember.expiryDate,
       apiKey: newMember.apiKey,
       createdAt: serverTimestamp(),
       lastSeen: new Date().toISOString().split('T')[0],
@@ -97,14 +94,15 @@ export default function AdminMembersPage() {
       .then(() => {
         toast({
           title: "Cloud Registry Updated",
-          description: `Key ${newMember.apiKey} is now permanently saved.`,
+          description: `Member ${newMember.name} has been enrolled successfully.`,
         });
+        // Reset and close dialog automatically
         setIsAdding(false);
         setNewMember({
           name: "",
           phone: "",
           age: "",
-          expiry: "",
+          expiryDate: "",
           apiKey: ""
         });
       })
@@ -141,7 +139,7 @@ export default function AdminMembersPage() {
             Member <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase tracking-widest font-black flex items-center gap-2">
-            <ShieldCheck className="w-3 h-3 text-primary" /> Permanent Cloud Hub
+            <ShieldCheck className="w-3 h-3 text-primary" /> Firestore Cloud Persistence
           </p>
         </div>
         
@@ -151,12 +149,12 @@ export default function AdminMembersPage() {
               <UserPlus className="w-5 h-5" /> Enroll New Member
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 sm:max-w-[500px] p-0">
+          <DialogContent className="glass-card border-white/10 sm:max-w-[500px] p-0 overflow-hidden">
             <div className="bg-primary/10 p-8 border-b border-white/5">
               <DialogHeader>
-                <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">Enrollment Flow</DialogTitle>
+                <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">New Enrollment</DialogTitle>
                 <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">
-                  Cloud Synchronization Protocol
+                  Permanent Firestore Sync Protocol
                 </DialogDescription>
               </DialogHeader>
             </div>
@@ -172,18 +170,18 @@ export default function AdminMembersPage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Name</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Full Name</Label>
                     <Input 
-                      placeholder="Full Name" 
+                      placeholder="e.g. Rahul Johnson" 
                       className="bg-white/5 border-white/10 h-11"
                       value={newMember.name}
                       onChange={(e) => setNewMember({...newMember, name: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Phone</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Phone Number</Label>
                     <Input 
-                      placeholder="Phone" 
+                      placeholder="+1 555-0000" 
                       className="bg-white/5 border-white/10 h-11"
                       value={newMember.phone}
                       onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
@@ -196,19 +194,19 @@ export default function AdminMembersPage() {
                     <Label className="text-[10px] uppercase font-black text-muted-foreground">Age</Label>
                     <Input 
                       type="number"
-                      placeholder="Age" 
+                      placeholder="25" 
                       className="bg-white/5 border-white/10 h-11"
                       value={newMember.age}
                       onChange={(e) => setNewMember({...newMember, age: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Expiry</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Membership Expiry</Label>
                     <Input 
                       type="date" 
                       className="bg-white/5 border-white/10 h-11"
-                      value={newMember.expiry}
-                      onChange={(e) => setNewMember({...newMember, expiry: e.target.value})}
+                      value={newMember.expiryDate}
+                      onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
                     />
                   </div>
                 </div>
@@ -218,23 +216,23 @@ export default function AdminMembersPage() {
                   <div className="flex gap-2">
                     <Input 
                       readOnly
-                      placeholder="Generate Key ->"
+                      placeholder="Click to Generate"
                       className="bg-black/20 border-white/10 h-11 font-mono text-primary font-black tracking-widest"
                       value={newMember.apiKey}
                     />
                     <Button 
                       variant="outline" 
-                      className="h-11 border-primary/30 text-primary hover:bg-primary/10"
+                      className="h-11 border-primary/30 text-primary hover:bg-primary/10 px-4"
                       onClick={generateRandomKey}
                     >
-                      <RefreshCw className="w-4 h-4" />
+                      <RefreshCw className="w-4 h-4 mr-2" /> Key
                     </Button>
                   </div>
                 </div>
 
                 <Button 
                   onClick={handleSaveMember}
-                  className="w-full gradient-button h-14 rounded-2xl text-lg font-black mt-4"
+                  className="w-full gradient-button h-14 rounded-2xl text-lg font-black mt-4 shadow-lg"
                 >
                   SAVE MEMBER TO CLOUD
                 </Button>
@@ -248,7 +246,7 @@ export default function AdminMembersPage() {
         <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 bg-white/5 px-8 py-6">
           <div>
             <CardTitle className="text-xl font-black uppercase italic text-foreground tracking-tighter">Live <span className="text-primary">Registry</span></CardTitle>
-            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Active Records in Firestore</CardDescription>
+            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Active Firestore Database Records</CardDescription>
           </div>
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -264,7 +262,7 @@ export default function AdminMembersPage() {
           {isMembersLoading ? (
             <div className="py-24 text-center">
               <RefreshCw className="animate-spin w-8 h-8 text-primary mx-auto mb-4" />
-              <p className="text-primary uppercase font-black tracking-widest text-xs">Syncing Cloud Hub...</p>
+              <p className="text-primary uppercase font-black tracking-widest text-xs">Synchronizing Firestore...</p>
             </div>
           ) : (
             <Table>
@@ -311,6 +309,13 @@ export default function AdminMembersPage() {
                     </TableCell>
                   </TableRow>
                 ))}
+                {filteredMembers.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-16 text-muted-foreground uppercase font-black tracking-widest text-xs italic">
+                      No Records in Cloud Hub
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           )}
