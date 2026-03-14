@@ -98,7 +98,6 @@ export default function AdminMembersPage() {
           title: "Cloud Registry Updated",
           description: `Member ${newMember.name} has been enrolled successfully.`,
         });
-        // Reset and close dialog automatically as requested
         setIsAdding(false);
         setNewMember({
           name: "",
@@ -250,7 +249,7 @@ export default function AdminMembersPage() {
             <CardTitle className="text-xl font-black uppercase italic text-foreground tracking-tighter">Live <span className="text-primary">Registry</span></CardTitle>
             <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Active Firestore Database Records</CardDescription>
           </div>
-          <div className="relative w-full max-w-sm">
+          <div className="relative w-full max-sm:w-full max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Search by name or key..." 
