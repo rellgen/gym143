@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/chart";
 import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Area, AreaChart, Line, LineChart } from "recharts";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 const growthData = [
   { name: "Mon", signups: 12 },
@@ -76,8 +77,14 @@ export default function AdminDashboardPage() {
           pendingIssues: ["Treadmill 4 maintenance required", "Water cooler filter replacement"]
         });
         setSummary(result);
-      } catch (e) {
-        console.error(e);
+      } catch (e: any) {
+        // Handle Quota Exhaustion (429) Error
+        if (e.message?.includes('429') || e.message?.includes('quota')) {
+          setSummary({ summary: "AI Summary is currently unavailable due to API rate limits. Please try again in a few minutes." });
+        } else {
+          console.error("AI Briefing failed:", e);
+          setSummary({ summary: "Unable to generate daily briefing at this time." });
+        }
       } finally {
         setIsLoadingSummary(false);
       }
@@ -97,8 +104,10 @@ export default function AdminDashboardPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button className="gradient-button gap-2">
-            <UserPlus className="w-4 h-4" /> New Member
+          <Button asChild className="gradient-button gap-2">
+            <Link href="/admin/members">
+              <UserPlus className="w-4 h-4" /> New Member
+            </Link>
           </Button>
         </div>
       </div>
@@ -152,7 +161,11 @@ export default function AdminDashboardPage() {
                 {summary?.summary || "Analyzing daily data..."}
               </div>
             )}
-            <Button variant="ghost" className="w-full text-xs font-black uppercase text-primary hover:bg-primary/10">
+            <Button 
+              variant="ghost" 
+              className="w-full text-xs font-black uppercase text-primary hover:bg-primary/10"
+              onClick={() => window.location.reload()}
+            >
               Refresh Insights
             </Button>
           </CardContent>
@@ -172,50 +185,6 @@ export default function AdminDashboardPage() {
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Bar dataKey="signups" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
               </BarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Revenue Chart */}
-        <Card className="glass-card border-none">
-          <CardHeader>
-            <CardTitle className="text-sm font-headline font-black uppercase tracking-widest text-muted-foreground">Monthly Revenue Chart</CardTitle>
-          </CardHeader>
-          <CardContent className="h-[250px]">
-            <ChartContainer config={chartConfig} className="h-full w-full">
-              <AreaChart data={revenueData}>
-                <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
-                <XAxis dataKey="month" fontSize={10} axisLine={false} tickLine={false} />
-                <YAxis fontSize={10} axisLine={false} tickLine={false} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={3} />
-              </AreaChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-
-        {/* Attendance Chart */}
-        <Card className="glass-card border-none">
-          <CardHeader>
-            <CardTitle className="text-sm font-headline font-black uppercase tracking-widest text-muted-foreground">Today's Attendance Trend</CardTitle>
-          </CardHeader>
-          <CardContent className="h-[250px]">
-            <ChartContainer config={chartConfig} className="h-full w-full">
-              <LineChart data={attendanceData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
-                <XAxis dataKey="time" fontSize={10} axisLine={false} tickLine={false} />
-                <YAxis fontSize={10} axisLine={false} tickLine={false} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Line type="monotone" dataKey="count" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ fill: 'hsl(var(--primary))', r: 4 }} />
-              </LineChart>
             </ChartContainer>
           </CardContent>
         </Card>
