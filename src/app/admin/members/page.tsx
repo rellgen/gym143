@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -89,10 +88,11 @@ export default function AdminMembersPage() {
       phone: newMember.phone,
       age: newMember.age,
       type: newMember.type,
-      expiry: newMember.expiry,
+      expiryDate: newMember.expiry, // Matching schema in backend.json
       apiKey: generatedKey,
       createdAt: serverTimestamp(),
-      lastSeen: new Date().toISOString().split('T')[0]
+      lastSeen: new Date().toISOString().split('T')[0],
+      status: "Active"
     };
 
     const membersRef = collection(db, "members");
@@ -249,7 +249,7 @@ export default function AdminMembersPage() {
             <CardTitle className="text-xl font-black uppercase italic text-foreground tracking-tighter">Live <span className="text-primary">Registry</span></CardTitle>
             <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Permanent Cloud Records via Firestore</CardDescription>
           </div>
-          <div className="relative w-full max-w-sm">
+          <div className="relative w-full max-sm:w-full w-max-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Filter by name or key..." 
@@ -279,7 +279,7 @@ export default function AdminMembersPage() {
               <TableBody>
                 {filteredMembers.map((member: any) => {
                   const today = new Date();
-                  const expiryDate = new Date(member.expiry);
+                  const expiryDate = new Date(member.expiryDate);
                   const isActive = expiryDate > today;
                   
                   return (

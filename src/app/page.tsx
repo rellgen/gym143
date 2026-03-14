@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -40,6 +39,7 @@ export default function LoginPage() {
     const normalizedKey = apiKey.trim().toUpperCase();
     
     try {
+      // Query Firestore for the member with this API Key
       const q = query(collection(db, "members"), where("apiKey", "==", normalizedKey));
       const querySnapshot = await getDocs(q);
 
@@ -47,7 +47,7 @@ export default function LoginPage() {
         const memberDoc = querySnapshot.docs[0];
         const member = memberDoc.data();
         
-        const expiryDateStr = member.expiry;
+        const expiryDateStr = member.expiryDate || member.expiry;
         if (!expiryDateStr) {
           setError('CRITICAL: Data corruption in Cloud Registry. Contact HQ.');
           setIsLoading(false);
@@ -60,6 +60,7 @@ export default function LoginPage() {
 
         if (isActive) {
           setSuccess(true);
+          // Store session data in localStorage for dashboard usage
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: member.name,
@@ -91,6 +92,7 @@ export default function LoginPage() {
     setError(null);
     
     setTimeout(() => {
+      // Hardcoded admin credentials for prototype
       if (email === 'gymadmin07@gmail.com' && password === 'Gyamadmin101') {
         setSuccess(true);
         localStorage.setItem('user_session', JSON.stringify({

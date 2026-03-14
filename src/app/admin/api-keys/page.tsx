@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -65,12 +64,14 @@ export default function ApiKeysPage() {
   };
 
   const filtered = members.filter(m => 
-    m.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    m.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
     m.apiKey?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const activeCount = members.filter(m => {
-    const expiry = new Date(m.expiryDate);
+    const expiryDateStr = m.expiryDate || m.expiry;
+    if (!expiryDateStr) return false;
+    const expiry = new Date(expiryDateStr);
     return expiry > new Date();
   }).length;
 
@@ -142,7 +143,8 @@ export default function ApiKeysPage() {
             <TableBody>
               {filtered.map((m) => {
                 const today = new Date();
-                const expiry = new Date(m.expiryDate);
+                const expiryDateStr = m.expiryDate || m.expiry;
+                const expiry = expiryDateStr ? new Date(expiryDateStr) : new Date(0);
                 const isActive = expiry > today;
                 
                 return (
