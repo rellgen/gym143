@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -10,6 +9,8 @@ import {
   Check,
   AlertCircle,
   ShieldCheck,
+  RefreshCw,
+  Key
 } from "lucide-react";
 import { 
   Table, 
@@ -41,12 +42,6 @@ import { collection, addDoc, deleteDoc, doc, serverTimestamp } from "firebase/fi
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
 
-const generateRandomKey = () => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
-  const segment = (len: number) => Array.from({length: len}, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
-  return `GYM-${segment(8)}`;
-};
-
 export default function AdminMembersPage() {
   const { toast } = useToast();
   const db = useFirestore();
@@ -63,33 +58,34 @@ export default function AdminMembersPage() {
     name: "",
     phone: "",
     age: "",
-    type: "Gold",
-    expiry: ""
+    expiry: "",
+    apiKey: ""
   });
 
-  const filteredMembers = members.filter(m => 
-    m.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    m.apiKey?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const generateRandomKey = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+    const segment = (len: number) => Array.from({length: len}, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
+    const key = `GYM-${segment(8)}`;
+    setNewMember(prev => ({ ...prev, apiKey: key }));
+  };
 
-  const handleEnrollAndSave = async () => {
-    if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiry) {
-      setFormError("CRITICAL ERROR: Please complete all enrollment steps.");
+  const handleSaveMember = async () => {
+    if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiry || !newMember.apiKey) {
+      setFormError("ERROR: Complete all fields and generate an API key.");
       return;
     }
     
     if (!db) return;
 
     setFormError(null);
-    const generatedKey = generateRandomKey();
     
     const memberData = {
       name: newMember.name,
       phone: newMember.phone,
       age: newMember.age,
-      type: newMember.type,
+      type: "Premium", // Default tier
       expiryDate: newMember.expiry,
-      apiKey: generatedKey,
+      apiKey: newMember.apiKey,
       createdAt: serverTimestamp(),
       lastSeen: new Date().toISOString().split('T')[0],
       status: "Active"
@@ -100,19 +96,19 @@ export default function AdminMembersPage() {
     addDoc(membersRef, memberData)
       .then(() => {
         toast({
-          title: "Cloud Sync Complete",
-          description: `Key Generated: ${generatedKey}. Member is now live.`,
+          title: "Cloud Registry Updated",
+          description: `Key ${newMember.apiKey} is now permanently saved.`,
         });
         setIsAdding(false);
         setNewMember({
           name: "",
           phone: "",
           age: "",
-          type: "Gold",
-          expiry: ""
+          expiry: "",
+          apiKey: ""
         });
       })
-      .catch(async (error) => {
+      .catch(async () => {
         errorEmitter.emit("permission-error", new FirestorePermissionError({
           path: "members",
           operation: "create",
@@ -121,33 +117,21 @@ export default function AdminMembersPage() {
       });
   };
 
-  const handleCopyKey = (key: string, id: string) => {
-    navigator.clipboard.writeText(key);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-    toast({
-      title: "Security Token Copied",
-      description: "API Key ready for member use.",
-    });
-  };
-
   const handleDeleteMember = (id: string) => {
     if (!db) return;
     const docRef = doc(db, "members", id);
-    deleteDoc(docRef)
-      .catch(async () => {
-        errorEmitter.emit("permission-error", new FirestorePermissionError({
-          path: `members/${id}`,
-          operation: "delete"
-        }));
-      });
-
-    toast({
-      variant: "destructive",
-      title: "Access Revoked",
-      description: "Member credentials purged from cloud database.",
+    deleteDoc(docRef).catch(async () => {
+      errorEmitter.emit("permission-error", new FirestorePermissionError({
+        path: `members/${id}`,
+        operation: "delete"
+      }));
     });
   };
+
+  const filteredMembers = members.filter(m => 
+    m.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    m.apiKey?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -161,19 +145,16 @@ export default function AdminMembersPage() {
           </p>
         </div>
         
-        <Dialog open={isAdding} onOpenChange={(open) => {
-          setIsAdding(open);
-          if (!open) setFormError(null);
-        }}>
+        <Dialog open={isAdding} onOpenChange={setIsAdding}>
           <DialogTrigger asChild>
             <Button className="gradient-button gap-2 px-8 py-6 rounded-2xl shadow-xl">
               <UserPlus className="w-5 h-5" /> Enroll New Member
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-white/10 sm:max-w-[500px] overflow-hidden p-0">
+          <DialogContent className="glass-card border-white/10 sm:max-w-[500px] p-0">
             <div className="bg-primary/10 p-8 border-b border-white/5">
               <DialogHeader>
-                <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">Member Enrollment</DialogTitle>
+                <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">Enrollment Flow</DialogTitle>
                 <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">
                   Cloud Synchronization Protocol
                 </DialogDescription>
@@ -188,55 +169,75 @@ export default function AdminMembersPage() {
                 </Alert>
               )}
               
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">1. Name</Label>
-                  <Input 
-                    placeholder="Full Name" 
-                    className="bg-white/5 border-white/10 h-12 rounded-xl"
-                    value={newMember.name}
-                    onChange={(e) => setNewMember({...newMember, name: e.target.value})}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">2. Phone</Label>
-                  <Input 
-                    placeholder="Contact Number" 
-                    className="bg-white/5 border-white/10 h-12 rounded-xl"
-                    value={newMember.phone}
-                    onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
-                  />
-                </div>
+              <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">3. Age</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Name</Label>
+                    <Input 
+                      placeholder="Full Name" 
+                      className="bg-white/5 border-white/10 h-11"
+                      value={newMember.name}
+                      onChange={(e) => setNewMember({...newMember, name: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Phone</Label>
+                    <Input 
+                      placeholder="Phone" 
+                      className="bg-white/5 border-white/10 h-11"
+                      value={newMember.phone}
+                      onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Age</Label>
                     <Input 
                       type="number"
                       placeholder="Age" 
-                      className="bg-white/5 border-white/10 h-12 rounded-xl"
+                      className="bg-white/5 border-white/10 h-11"
                       value={newMember.age}
                       onChange={(e) => setNewMember({...newMember, age: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">4. Expiry</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Expiry</Label>
                     <Input 
                       type="date" 
-                      className="bg-white/5 border-white/10 h-12 rounded-xl"
+                      className="bg-white/5 border-white/10 h-11"
                       value={newMember.expiry}
                       onChange={(e) => setNewMember({...newMember, expiry: e.target.value})}
                     />
                   </div>
                 </div>
 
-                <div className="pt-4">
-                  <Button 
-                    onClick={handleEnrollAndSave}
-                    className="w-full gradient-button h-14 rounded-2xl text-lg font-black"
-                  >
-                    5. Generate Token & Save Cloud
-                  </Button>
+                <div className="space-y-2 pt-2">
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Security Token</Label>
+                  <div className="flex gap-2">
+                    <Input 
+                      readOnly
+                      placeholder="Generate Key ->"
+                      className="bg-black/20 border-white/10 h-11 font-mono text-primary font-black tracking-widest"
+                      value={newMember.apiKey}
+                    />
+                    <Button 
+                      variant="outline" 
+                      className="h-11 border-primary/30 text-primary hover:bg-primary/10"
+                      onClick={generateRandomKey}
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
+
+                <Button 
+                  onClick={handleSaveMember}
+                  className="w-full gradient-button h-14 rounded-2xl text-lg font-black mt-4"
+                >
+                  SAVE MEMBER TO CLOUD
+                </Button>
               </div>
             </div>
           </DialogContent>
@@ -252,7 +253,7 @@ export default function AdminMembersPage() {
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Search members or keys..." 
+              placeholder="Search by name or key..." 
               className="pl-10 bg-black/20 border-white/10 rounded-xl h-11"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -262,7 +263,7 @@ export default function AdminMembersPage() {
         <CardContent className="p-0">
           {isMembersLoading ? (
             <div className="py-24 text-center">
-              <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
+              <RefreshCw className="animate-spin w-8 h-8 text-primary mx-auto mb-4" />
               <p className="text-primary uppercase font-black tracking-widest text-xs">Syncing Cloud Hub...</p>
             </div>
           ) : (
@@ -271,75 +272,45 @@ export default function AdminMembersPage() {
                 <TableRow className="border-white/5 hover:bg-transparent">
                   <TableHead className="text-muted-foreground uppercase font-black text-[10px] pl-8">Member Profile</TableHead>
                   <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Security Key</TableHead>
-                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Plan</TableHead>
-                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Auth Status</TableHead>
+                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Expiry</TableHead>
                   <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px] pr-8">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredMembers.map((member: any) => {
-                  const today = new Date();
-                  const expiryDate = new Date(member.expiryDate);
-                  const isActive = expiryDate > today;
-                  
-                  return (
-                    <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group transition-colors">
-                      <TableCell className="pl-8 py-6">
-                        <div className="flex items-center gap-4">
-                          <Avatar className="w-12 h-12 border-2 border-white/10 group-hover:border-primary transition-all">
-                            <AvatarImage src={`https://picsum.photos/seed/${member.id}/100/100`} />
-                            <AvatarFallback className="bg-primary/10 text-primary font-black">{member.name?.substring(0, 2).toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="font-black text-foreground text-sm uppercase tracking-tight italic">{member.name}</p>
-                            <p className="text-[10px] text-muted-foreground font-bold">{member.phone} • AGE: {member.age}</p>
-                          </div>
+                {filteredMembers.map((member: any) => (
+                  <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group">
+                    <TableCell className="pl-8 py-5">
+                      <div className="flex items-center gap-4">
+                        <Avatar className="w-10 h-10 border-2 border-white/10 group-hover:border-primary transition-all">
+                          <AvatarImage src={`https://picsum.photos/seed/${member.id}/100/100`} />
+                          <AvatarFallback className="bg-primary/10 text-primary font-black uppercase text-xs">{member.name?.substring(0, 2)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-black text-foreground text-sm uppercase tracking-tight italic leading-none mb-1">{member.name}</p>
+                          <p className="text-[9px] text-muted-foreground font-bold">{member.phone} • {member.age} YRS</p>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <code className="text-xs bg-primary/10 text-primary px-3 py-1.5 rounded-lg border border-primary/20 font-mono font-black tracking-widest">
-                            {member.apiKey}
-                          </code>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 hover:bg-primary/10 text-primary opacity-0 group-hover:opacity-100 transition-all"
-                            onClick={() => handleCopyKey(member.apiKey, member.id)}
-                          >
-                            {copiedId === member.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                          </Button>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="font-black text-[10px] bg-white/5 border-white/10">
-                          {member.type}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge 
-                          className={cn(
-                            "font-black text-[9px] uppercase tracking-widest px-3 py-1",
-                            isActive ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : 
-                            "bg-rose-500/10 text-rose-500 border-rose-500/20"
-                          )}
-                        >
-                          {isActive ? "Authorized" : "Expired"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right pr-8">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-10 w-10 hover:bg-rose-500/10 text-rose-500 transition-colors"
-                          onClick={() => handleDeleteMember(member.id)}
-                        >
-                          <Trash2 className="w-5 h-5" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <code className="text-[11px] bg-primary/10 text-primary px-3 py-1.5 rounded-lg border border-primary/20 font-mono font-black tracking-widest">
+                        {member.apiKey}
+                      </code>
+                    </TableCell>
+                    <TableCell className="text-[10px] font-black uppercase text-muted-foreground">
+                      {member.expiryDate}
+                    </TableCell>
+                    <TableCell className="text-right pr-8">
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-9 w-9 hover:bg-rose-500/10 text-rose-500 transition-colors"
+                        onClick={() => handleDeleteMember(member.id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           )}
