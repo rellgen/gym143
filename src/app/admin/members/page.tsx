@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -8,7 +9,8 @@ import {
   AlertCircle,
   ShieldCheck,
   RefreshCw,
-  Key
+  Key,
+  CalendarDays
 } from "lucide-react";
 import { 
   Table, 
@@ -68,7 +70,7 @@ export default function AdminMembersPage() {
 
   const handleSaveMember = async () => {
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiryDate || !newMember.apiKey) {
-      setFormError("ERROR: Please complete all fields and generate an API key.");
+      setFormError("ERROR: Complete all steps, including API key generation.");
       return;
     }
     
@@ -96,7 +98,7 @@ export default function AdminMembersPage() {
           title: "Cloud Registry Updated",
           description: `Member ${newMember.name} has been enrolled successfully.`,
         });
-        // Reset and close dialog automatically
+        // Reset and close dialog automatically as requested
         setIsAdding(false);
         setNewMember({
           name: "",
@@ -139,7 +141,7 @@ export default function AdminMembersPage() {
             Member <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase tracking-widest font-black flex items-center gap-2">
-            <ShieldCheck className="w-3 h-3 text-primary" /> Firestore Cloud Persistence
+            <ShieldCheck className="w-3 h-3 text-primary" /> Firestore Permanent Cloud Hub
           </p>
         </div>
         
@@ -170,7 +172,7 @@ export default function AdminMembersPage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Full Name</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">1. Full Name</Label>
                     <Input 
                       placeholder="e.g. Rahul Johnson" 
                       className="bg-white/5 border-white/10 h-11"
@@ -179,7 +181,7 @@ export default function AdminMembersPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Phone Number</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">2. Phone Number</Label>
                     <Input 
                       placeholder="+1 555-0000" 
                       className="bg-white/5 border-white/10 h-11"
@@ -191,7 +193,7 @@ export default function AdminMembersPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Age</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">3. Age</Label>
                     <Input 
                       type="number"
                       placeholder="25" 
@@ -201,7 +203,7 @@ export default function AdminMembersPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">Membership Expiry</Label>
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">4. Expiry Date</Label>
                     <Input 
                       type="date" 
                       className="bg-white/5 border-white/10 h-11"
@@ -212,7 +214,7 @@ export default function AdminMembersPage() {
                 </div>
 
                 <div className="space-y-2 pt-2">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">Security Token</Label>
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">5. Security Token Generator</Label>
                   <div className="flex gap-2">
                     <Input 
                       readOnly
@@ -295,7 +297,10 @@ export default function AdminMembersPage() {
                       </code>
                     </TableCell>
                     <TableCell className="text-[10px] font-black uppercase text-muted-foreground">
-                      {member.expiryDate}
+                      <div className="flex items-center gap-2">
+                        <CalendarDays className="w-3 h-3 text-primary" />
+                        {member.expiryDate}
+                      </div>
                     </TableCell>
                     <TableCell className="text-right pr-8">
                       <Button 

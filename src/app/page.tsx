@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -42,6 +43,7 @@ export default function LoginPage() {
     const normalizedKey = apiKey.trim().toUpperCase();
     
     try {
+      // Query the live 'members' collection as requested
       const membersRef = collection(db, "members");
       const q = query(membersRef, where("apiKey", "==", normalizedKey));
       const querySnapshot = await getDocs(q);
@@ -64,7 +66,7 @@ export default function LoginPage() {
 
         if (isActive) {
           setSuccess(true);
-          // Store session for the dashboard
+          // Store session for the dashboard - All data pulled from Cloud Firestore
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: member.name,
