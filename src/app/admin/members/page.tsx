@@ -94,7 +94,7 @@ export default function AdminMembersPage() {
       description: `Member ${newMember.name} has been enrolled successfully.`,
     });
 
-    setIsAdding(false);
+    setIsAdding(false); // Automatically remove/close the dialog
     setNewMember({
       name: "",
       phone: "",

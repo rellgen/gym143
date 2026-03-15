@@ -27,7 +27,6 @@ export default function DashboardPage() {
   const [status, setStatus] = useState<"Active" | "Expired">("Active");
 
   useEffect(() => {
-    // Retrieval from standardized session
     const sessionStr = localStorage.getItem('user_session');
     
     if (sessionStr) {
@@ -48,9 +47,9 @@ export default function DashboardPage() {
 
   if (!memberData) return (
     <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="text-center animate-pulse">
+      <div className="text-center">
         <Dumbbell className="w-16 h-16 text-primary mx-auto mb-6 animate-bounce" />
-        <p className="text-[10px] font-black uppercase tracking-widest text-primary">Synchronizing Cloud Engine...</p>
+        <p className="text-[10px] font-black uppercase tracking-widest text-primary">Loading Identity Hub...</p>
       </div>
     </div>
   );
@@ -63,7 +62,7 @@ export default function DashboardPage() {
             IDENTITY <span className="text-primary">HUB</span>
           </h1>
           <p className="text-muted-foreground mt-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
-            Cloud Verified • <span className="text-foreground">{memberData.name}</span>
+            Registry Verified • <span className="text-foreground">{memberData.name}</span>
           </p>
         </div>
         <div>
@@ -127,7 +126,7 @@ export default function DashboardPage() {
                 <Calendar className="w-10 h-10 text-primary" />
               </div>
               <div>
-                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1.5 opacity-60">Cloud Expiry Timeline</p>
+                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1.5 opacity-60">Expiry Timeline</p>
                 <h3 className="text-3xl font-black italic uppercase tracking-tighter">{memberData.expiry}</h3>
               </div>
             </CardContent>
@@ -152,8 +151,8 @@ export default function DashboardPage() {
           </h3>
           <p className="text-muted-foreground max-w-sm text-sm font-bold uppercase tracking-widest opacity-80 leading-relaxed">
             {status === "Active" 
-              ? "YOUR CLOUD SECURITY TOKEN IS VALID. ENTRY PERMITTED FOR THE CURRENT SESSION." 
-              : "TOKEN EXPIRED. CLOUD AUTHENTICATION FAILED. PLEASE VISIT ARCHITECT HQ FOR RENEWAL."}
+              ? "YOUR SECURITY TOKEN IS VALID. ENTRY PERMITTED FOR THE CURRENT SESSION." 
+              : "TOKEN EXPIRED. AUTHENTICATION FAILED. PLEASE VISIT ARCHITECT HQ FOR RENEWAL."}
           </p>
         </Card>
       </div>
