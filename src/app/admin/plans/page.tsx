@@ -8,7 +8,8 @@ import {
   Edit2, 
   Trash2, 
   Clock, 
-  Zap
+  Zap,
+  ShoppingCart
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,10 +28,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 const initialPlans = [
-  { id: 1, name: "Monthly Elite", price: 99, duration: "30 Days", benefits: ["24/7 Access", "1 Free Trainer Session", "Locker Room Access"], popular: false },
-  { id: 2, name: "3 Month Sprint", price: 249, duration: "90 Days", benefits: ["Priority Booking", "Nutrition Guide", "Pool Access"], popular: true },
-  { id: 3, name: "6 Month Power", price: 449, duration: "180 Days", benefits: ["Guest Passes (2/mo)", "Personal Locker", "All Classes Included"], popular: false },
-  { id: 4, name: "Yearly Immortal", price: 799, duration: "365 Days", benefits: ["VIP Lounge", "Unlimited Training", "Free Supplements"], popular: false },
+  { id: 1, name: "Elite Monthly", price: 1499, duration: "30 Days", benefits: ["24/7 Access", "1 Free Trainer Session", "Locker Room Access"], popular: false },
+  { id: 2, name: "Sprint 3-Month", price: 3999, duration: "90 Days", benefits: ["Priority Booking", "Nutrition Guide", "Pool Access"], popular: true },
+  { id: 3, name: "Immortal Yearly", price: 10999, duration: "365 Days", benefits: ["VIP Lounge", "Unlimited Training", "Free Supplements"], popular: false },
 ];
 
 export default function PlansManagementPage() {
@@ -68,7 +68,7 @@ export default function PlansManagementPage() {
           <h1 className="text-4xl font-headline font-black text-foreground tracking-tight uppercase italic">
             Membership <span className="text-primary">Architecture</span>
           </h1>
-          <p className="text-muted-foreground mt-1">Configure and manage membership tiers and pricing.</p>
+          <p className="text-muted-foreground mt-1 text-[10px] uppercase font-black tracking-widest">Configure Tier Pricing & Permissions</p>
         </div>
         
         <Dialog open={isAdding} onOpenChange={setIsAdding}>
@@ -131,7 +131,7 @@ export default function PlansManagementPage() {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {plans.map((plan) => (
           <Card key={plan.id} className={cn(
             "glass-card border-none relative overflow-hidden group hover:neon-border transition-all duration-500",
@@ -154,8 +154,8 @@ export default function PlansManagementPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-baseline gap-1">
-                <span className="text-3xl font-black">${plan.price}</span>
-                <span className="text-[10px] text-muted-foreground uppercase font-bold">/ Total</span>
+                <span className="text-4xl font-black">₹{plan.price}</span>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold">/ Access Term</span>
               </div>
               
               <ul className="space-y-2">
@@ -167,24 +167,28 @@ export default function PlansManagementPage() {
                 ))}
               </ul>
 
-              <div className="pt-4 grid grid-cols-2 gap-2">
-                <Button variant="outline" className="h-8 text-[10px] font-black uppercase border-white/5 hover:bg-white/5">
-                  <Edit2 className="w-3 h-3 mr-2" /> Edit
+              <div className="pt-4 space-y-3">
+                <Button className="w-full gradient-button gap-2 shadow-lg h-12">
+                  <ShoppingCart className="w-4 h-4" /> BUY NOW
                 </Button>
-                <Button 
-                  variant="outline" 
-                  className="h-8 text-[10px] font-black uppercase border-white/5 hover:bg-rose-500/10 hover:text-rose-500"
-                  onClick={() => handleDeletePlan(plan.id)}
-                >
-                  <Trash2 className="w-3 h-3 mr-2" /> Kill
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="outline" className="h-8 text-[10px] font-black uppercase border-white/5 hover:bg-white/5">
+                    <Edit2 className="w-3 h-3 mr-2" /> Edit
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="h-8 text-[10px] font-black uppercase border-white/5 hover:bg-rose-500/10 hover:text-rose-500"
+                    onClick={() => handleDeletePlan(plan.id)}
+                  >
+                    <Trash2 className="w-3 h-3 mr-2" /> Kill
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* Subscription Analytics */}
       <Card className="glass-card border-none bg-primary/5">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
@@ -194,12 +198,11 @@ export default function PlansManagementPage() {
           <Zap className="w-6 h-6 text-primary opacity-50" />
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
               { label: "Elite Share", val: "42%", color: "bg-primary" },
-              { label: "Sprint Share", val: "28%", color: "bg-emerald-500" },
-              { label: "Power Share", val: "18%", color: "bg-sky-500" },
-              { label: "Immortal Share", val: "12%", color: "bg-purple-500" },
+              { label: "Sprint Share", val: "38%", color: "bg-emerald-500" },
+              { label: "Immortal Share", val: "20%", color: "bg-sky-500" },
             ].map((s, i) => (
               <div key={i} className="space-y-2">
                 <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">

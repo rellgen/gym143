@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -11,7 +12,8 @@ import {
   CalendarDays,
   Loader2,
   Phone,
-  User
+  User,
+  Zap
 } from "lucide-react";
 import { 
   Table, 
@@ -36,6 +38,13 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
@@ -54,7 +63,8 @@ export default function AdminMembersPage() {
     phone: "",
     age: "",
     expiryDate: "",
-    apiKey: ""
+    apiKey: "",
+    plan: "Elite Monthly"
   });
 
   const membersRef = useMemoFirebase(() => collection(firestore, "members"), [firestore]);
@@ -69,7 +79,7 @@ export default function AdminMembersPage() {
 
   const handleSaveMember = async () => {
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiryDate || !newMember.apiKey) {
-      setFormError("ERROR: Complete all 5 steps, including Key Generation.");
+      setFormError("ERROR: Complete all protocol steps, including Key Generation.");
       return;
     }
     
@@ -83,7 +93,7 @@ export default function AdminMembersPage() {
       await setDoc(docRef, {
         id: memberId,
         ...newMember,
-        type: "Premium",
+        type: newMember.plan,
         status: "Active",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
@@ -94,14 +104,14 @@ export default function AdminMembersPage() {
         description: `Member ${newMember.name} has been enrolled successfully.`,
       });
 
-      // Automatically close the dialog and reset form
       setIsAdding(false);
       setNewMember({
         name: "",
         phone: "",
         age: "",
         expiryDate: "",
-        apiKey: ""
+        apiKey: "",
+        plan: "Elite Monthly"
       });
     } catch (e: any) {
       setFormError("Failed to save to Cloud Registry. Check permissions.");
@@ -154,7 +164,7 @@ export default function AdminMembersPage() {
               <DialogHeader>
                 <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">New Enrollment</DialogTitle>
                 <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">
-                  Sequential 5-Step Protocol
+                  Cloud Synchronization Protocol
                 </DialogDescription>
               </DialogHeader>
             </div>
@@ -181,7 +191,7 @@ export default function AdminMembersPage() {
                   <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-black text-muted-foreground">2. Phone Number</Label>
                     <Input 
-                      placeholder="+1" 
+                      placeholder="+91" 
                       className="bg-white/5 border-white/10 h-11"
                       value={newMember.phone}
                       onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
@@ -201,18 +211,32 @@ export default function AdminMembersPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-muted-foreground">4. Expiry Date</Label>
-                    <Input 
-                      type="date" 
-                      className="bg-white/5 border-white/10 h-11"
-                      value={newMember.expiryDate}
-                      onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
-                    />
+                    <Label className="text-[10px] uppercase font-black text-muted-foreground">4. Membership Plan</Label>
+                    <Select value={newMember.plan} onValueChange={(val) => setNewMember({...newMember, plan: val})}>
+                      <SelectTrigger className="bg-white/5 border-white/10 h-11">
+                        <SelectValue placeholder="Select Plan" />
+                      </SelectTrigger>
+                      <SelectContent className="glass-card border-white/10">
+                        <SelectItem value="Elite Monthly">Elite Monthly (1499)</SelectItem>
+                        <SelectItem value="Sprint 3-Month">Sprint 3-Month (3999)</SelectItem>
+                        <SelectItem value="Immortal Yearly">Immortal Yearly (10999)</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
+                <div className="space-y-2">
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">5. Expiry Date</Label>
+                  <Input 
+                    type="date" 
+                    className="bg-white/5 border-white/10 h-11"
+                    value={newMember.expiryDate}
+                    onChange={(e) => setNewMember({...newMember, expiryDate: e.target.value})}
+                  />
+                </div>
+
                 <div className="space-y-2 pt-2">
-                  <Label className="text-[10px] uppercase font-black text-muted-foreground">5. Security Token Generator</Label>
+                  <Label className="text-[10px] uppercase font-black text-muted-foreground">6. Security Token Generator</Label>
                   <div className="flex gap-2">
                     <Input 
                       readOnly
@@ -235,7 +259,7 @@ export default function AdminMembersPage() {
                   disabled={isSaving}
                   className="w-full gradient-button h-14 rounded-2xl text-lg font-black mt-4 shadow-lg"
                 >
-                  {isSaving ? <Loader2 className="w-6 h-6 animate-spin" /> : "SAVE MEMBER"}
+                  {isSaving ? <Loader2 className="w-6 h-6 animate-spin" /> : "SAVE TO CLOUD"}
                 </Button>
               </div>
             </div>
@@ -270,6 +294,7 @@ export default function AdminMembersPage() {
                 <TableRow className="border-white/5 hover:bg-transparent">
                   <TableHead className="text-muted-foreground uppercase font-black text-[10px] pl-8">Member Profile</TableHead>
                   <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Security Key</TableHead>
+                  <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Plan</TableHead>
                   <TableHead className="text-muted-foreground uppercase font-black text-[10px]">Expiry</TableHead>
                   <TableHead className="text-right text-muted-foreground uppercase font-black text-[10px] pr-8">Actions</TableHead>
                 </TableRow>
@@ -294,6 +319,11 @@ export default function AdminMembersPage() {
                         {member.apiKey}
                       </code>
                     </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-[9px] font-black uppercase text-primary border-primary/30">
+                        <Zap className="w-2 h-2 mr-1" /> {member.type || member.plan}
+                      </Badge>
+                    </TableCell>
                     <TableCell className="text-[10px] font-black uppercase text-muted-foreground">
                       <div className="flex items-center gap-2">
                         <CalendarDays className="w-3 h-3 text-primary" />
@@ -312,6 +342,13 @@ export default function AdminMembersPage() {
                     </TableCell>
                   </TableRow>
                 ))}
+                {filteredMembers.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-20 text-muted-foreground uppercase italic text-xs tracking-widest">
+                      Cloud Registry Empty or No Matches Found
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           )}
