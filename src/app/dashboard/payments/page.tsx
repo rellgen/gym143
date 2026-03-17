@@ -50,23 +50,25 @@ export default function PaymentsPage() {
   const [loadingPlan, setLoadingPlan] = useState<number | null>(null);
 
   const handleRazorpayPayment = (plan: typeof plans[0]) => {
-    // Safety check for Razorpay SDK
-    if (!(window as any).Razorpay) {
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+
+    // 1. Check if Key ID exists
+    if (!keyId || keyId === "rzp_test_YOUR_KEY_ID") {
+      console.error("Razorpay Key ID missing or using placeholder");
       toast({
         variant: "destructive",
-        title: "PAYMENT ERROR",
-        description: "Razorpay SDK failed to load. Please refresh and try again.",
+        title: "CONFIGURATION ERROR",
+        description: "Razorpay Key ID is not configured. Please check .env file.",
       });
       return;
     }
 
-    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-
-    if (!keyId || keyId === "rzp_test_YOUR_KEY_ID") {
+    // 2. Check if Razorpay SDK is loaded
+    if (typeof window === "undefined" || !(window as any).Razorpay) {
       toast({
         variant: "destructive",
-        title: "CONFIGURATION ERROR",
-        description: "Razorpay Key ID is not configured correctly in .env",
+        title: "PAYMENT ERROR",
+        description: "Razorpay secure module is still loading. Please wait 2 seconds and try again.",
       });
       return;
     }
@@ -75,7 +77,7 @@ export default function PaymentsPage() {
 
     const options = {
       key: keyId,
-      amount: plan.price * 100, // Amount in paise
+      amount: plan.price * 100, // Amount in paise (1 INR = 100 paise)
       currency: "INR",
       name: "GYM FORCE",
       description: `Purchase ${plan.name} Membership`,
@@ -83,26 +85,21 @@ export default function PaymentsPage() {
       handler: function (response: any) {
         toast({
           title: "PAYMENT SUCCESSFUL",
-          description: `Transaction ID: ${response.razorpay_payment_id}. Redirecting to dashboard...`,
+          description: `Transaction ID: ${response.razorpay_payment_id}. Your account is being upgraded.`,
           className: "bg-emerald-500 text-white font-black",
         });
         
-        // Brief delay before redirect to show success toast
         setTimeout(() => {
           window.location.href = "/dashboard";
-        }, 1500);
+        }, 2000);
       },
       prefill: {
         name: "Member Name",
         email: "member@gymforce.com",
         contact: "9999999999",
       },
-      notes: {
-        plan_id: plan.id,
-        plan_name: plan.name
-      },
       theme: {
-        color: "#86CC24", // Primary Gym Force color
+        color: "#86CC24", // Primary Gym Force green
       },
       modal: {
         ondismiss: function() {
@@ -113,14 +110,23 @@ export default function PaymentsPage() {
 
     try {
       const rzp = new (window as any).Razorpay(options);
+      rzp.on('payment.failed', function (response: any) {
+        setLoadingPlan(null);
+        console.error("Payment failure response:", response.error);
+        toast({
+          variant: "destructive",
+          title: "PAYMENT FAILED",
+          description: response.error.description || "The transaction could not be processed.",
+        });
+      });
       rzp.open();
     } catch (error) {
       console.error("Razorpay initiation error:", error);
       setLoadingPlan(null);
       toast({
         variant: "destructive",
-        title: "PAYMENT FAILED",
-        description: "Could not launch the payment gateway.",
+        title: "GATEWAY ERROR",
+        description: "Failed to connect to Razorpay. Check your internet connection.",
       });
     }
   };
