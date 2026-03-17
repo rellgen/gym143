@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -38,6 +37,7 @@ export default function LoginPage() {
     const normalizedKey = apiKey.trim().toUpperCase();
 
     try {
+      // Direct Firestore Query for Key Verification
       const membersRef = collection(firestore, "members");
       const q = query(membersRef, where("apiKey", "==", normalizedKey));
       const querySnapshot = await getDocs(q);
@@ -50,6 +50,7 @@ export default function LoginPage() {
 
         if (isActive) {
           setSuccess(true);
+          // Store session locally
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: memberData.name,
@@ -68,8 +69,9 @@ export default function LoginPage() {
         setError('UNAUTHORIZED: No matching key found in Cloud Registry.');
         setIsLoading(false);
       }
-    } catch (e) {
-      setError('CLOUD SYNC ERROR: Failed to reach registry.');
+    } catch (e: any) {
+      console.error("Login Error:", e);
+      setError('CLOUD ERROR: Missing or insufficient permissions. Check Security Rules.');
       setIsLoading(false);
     }
   };
@@ -79,6 +81,7 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
+    // Simulate Admin Auth (Hardcoded for Prototype)
     setTimeout(() => {
       if (email === 'gymadmin07@gmail.com' && password === 'Gyamadmin101') {
         setSuccess(true);
@@ -101,7 +104,7 @@ export default function LoginPage() {
       <div className="absolute top-6 right-6 z-50">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" className="rounded-full border-white/10 bg-white/5 hover:bg-white/10 shadow-[0_0_15px_rgba(134,204,36,0.1)]">
+            <Button variant="outline" size="icon" className="rounded-full border-white/10 bg-white/5 hover:bg-white/10">
               <Menu className="w-5 h-5 text-primary" />
             </Button>
           </DropdownMenuTrigger>
@@ -123,21 +126,17 @@ export default function LoginPage() {
           </div>
           <h1 className="text-5xl font-headline font-black text-foreground tracking-tighter text-neon uppercase italic">GYM<span className="text-primary">FORCE</span></h1>
           <p className="text-muted-foreground mt-3 font-black tracking-widest uppercase text-[10px] opacity-80">
-            {view === 'admin' ? 'Restricted Access • Admin HQ' : 'Elite Access • Identity Verification'}
+            {view === 'admin' ? 'Restricted Access • HQ' : 'Elite Access • Verification'}
           </p>
         </div>
 
         <Card className="glass-card shadow-2xl border-white/5 relative overflow-hidden p-1">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
-          
           <CardHeader className="space-y-2 pt-10 text-center">
             <CardTitle className="text-3xl font-headline font-black uppercase tracking-tighter italic">
               {view === 'admin' ? 'HQ Login' : 'Enter Key'}
             </CardTitle>
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-              {view === 'admin' 
-                ? 'Identify for Command Center Entry' 
-                : 'Input your Security Key'}
+              {view === 'admin' ? 'Identify for HQ Entry' : 'Input Security Token'}
             </CardDescription>
           </CardHeader>
           
@@ -152,7 +151,7 @@ export default function LoginPage() {
                       id="apiKey" 
                       type="text" 
                       placeholder="GYM-XXXXXXXX" 
-                      className="pl-12 h-14 bg-white/5 border-white/10 rounded-2xl focus:border-primary/50 transition-all font-mono uppercase text-lg tracking-widest text-primary font-bold"
+                      className="pl-12 h-14 bg-white/5 border-white/10 rounded-2xl font-mono uppercase text-lg tracking-widest text-primary font-bold"
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
                       required
@@ -173,7 +172,7 @@ export default function LoginPage() {
                       id="email" 
                       type="email" 
                       placeholder="admin@gymforce.com" 
-                      className="pl-12 h-14 bg-white/5 border-white/10 rounded-2xl focus:border-primary/50 transition-all text-base"
+                      className="pl-12 h-14 bg-white/5 border-white/10 rounded-2xl"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
@@ -188,30 +187,30 @@ export default function LoginPage() {
                       id="pass" 
                       type="password" 
                       placeholder="••••••••" 
-                      className="pl-12 h-14 bg-white/5 border-white/10 rounded-2xl focus:border-primary/50 transition-all text-base"
+                      className="pl-12 h-14 bg-white/5 border-white/10 rounded-2xl"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
                     />
                   </div>
                 </div>
-                <Button type="submit" className="w-full bg-primary text-primary-foreground font-black uppercase tracking-widest h-14 mt-4 rounded-2xl text-lg hover:brightness-110 shadow-[0_0_30px_rgba(134,204,36,0.3)] transition-all" disabled={isLoading || success}>
+                <Button type="submit" className="w-full bg-primary text-primary-foreground font-black uppercase tracking-widest h-14 mt-4 rounded-2xl text-lg" disabled={isLoading || success}>
                   {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Authorize Entry"}
                 </Button>
               </form>
             )}
 
             {error && (
-              <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 animate-in fade-in slide-in-from-top-2 rounded-xl">
+              <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 rounded-xl">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription className="text-[10px] font-black uppercase text-destructive-foreground">{error}</AlertDescription>
               </Alert>
             )}
 
             {success && (
-              <Alert className="bg-primary/10 border-primary/20 text-primary animate-in fade-in slide-in-from-top-2 rounded-xl">
+              <Alert className="bg-primary/10 border-primary/20 text-primary rounded-xl">
                 <CheckCircle2 className="h-4 w-4" />
-                <AlertTitle className="text-[10px] font-black uppercase tracking-tight">Authenticated</AlertTitle>
+                <AlertTitle className="text-[10px] font-black uppercase">Authenticated</AlertTitle>
                 <AlertDescription className="text-[10px] font-bold">Opening Hub...</AlertDescription>
               </Alert>
             )}

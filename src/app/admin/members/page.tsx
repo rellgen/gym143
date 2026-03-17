@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -10,7 +9,9 @@ import {
   ShieldCheck,
   RefreshCw,
   CalendarDays,
-  Loader2
+  Loader2,
+  Phone,
+  User
 } from "lucide-react";
 import { 
   Table, 
@@ -68,7 +69,7 @@ export default function AdminMembersPage() {
 
   const handleSaveMember = async () => {
     if (!newMember.name || !newMember.phone || !newMember.age || !newMember.expiryDate || !newMember.apiKey) {
-      setFormError("ERROR: Complete all steps, including API key generation.");
+      setFormError("ERROR: Complete all 5 steps, including Key Generation.");
       return;
     }
     
@@ -93,6 +94,7 @@ export default function AdminMembersPage() {
         description: `Member ${newMember.name} has been enrolled successfully.`,
       });
 
+      // Automatically close the dialog and reset form
       setIsAdding(false);
       setNewMember({
         name: "",
@@ -102,7 +104,7 @@ export default function AdminMembersPage() {
         apiKey: ""
       });
     } catch (e: any) {
-      setFormError("Failed to save to Cloud Registry. Check connection.");
+      setFormError("Failed to save to Cloud Registry. Check permissions.");
     } finally {
       setIsSaving(false);
     }
@@ -113,13 +115,13 @@ export default function AdminMembersPage() {
       await deleteDoc(doc(firestore, "members", id));
       toast({
         title: "Member Removed",
-        description: "Member record has been purged from the Cloud Registry.",
+        description: "Member record purged from Cloud Registry.",
       });
     } catch (e) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to remove member from Cloud Registry.",
+        description: "Failed to remove member.",
       });
     }
   };
@@ -134,10 +136,10 @@ export default function AdminMembersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter text-neon">
-            Member <span className="text-primary">Registry</span>
+            Gym Force <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase tracking-widest font-black flex items-center gap-2">
-            <ShieldCheck className="w-3 h-3 text-primary" /> Permanent Cloud Database Hub
+            <ShieldCheck className="w-3 h-3 text-primary" /> Active Cloud Database
           </p>
         </div>
         
@@ -152,7 +154,7 @@ export default function AdminMembersPage() {
               <DialogHeader>
                 <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary">New Enrollment</DialogTitle>
                 <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">
-                  Sequential Entry Protocol (Cloud Persistence)
+                  Sequential 5-Step Protocol
                 </DialogDescription>
               </DialogHeader>
             </div>
@@ -170,7 +172,7 @@ export default function AdminMembersPage() {
                   <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-black text-muted-foreground">1. Full Name</Label>
                     <Input 
-                      placeholder="e.g. John Doe" 
+                      placeholder="Name" 
                       className="bg-white/5 border-white/10 h-11"
                       value={newMember.name}
                       onChange={(e) => setNewMember({...newMember, name: e.target.value})}
@@ -179,7 +181,7 @@ export default function AdminMembersPage() {
                   <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-black text-muted-foreground">2. Phone Number</Label>
                     <Input 
-                      placeholder="+1 555-0000" 
+                      placeholder="+1" 
                       className="bg-white/5 border-white/10 h-11"
                       value={newMember.phone}
                       onChange={(e) => setNewMember({...newMember, phone: e.target.value})}
@@ -214,7 +216,7 @@ export default function AdminMembersPage() {
                   <div className="flex gap-2">
                     <Input 
                       readOnly
-                      placeholder="Click to Generate"
+                      placeholder="Token Pending"
                       className="bg-black/20 border-white/10 h-11 font-mono text-primary font-black tracking-widest"
                       value={newMember.apiKey}
                     />
@@ -233,7 +235,7 @@ export default function AdminMembersPage() {
                   disabled={isSaving}
                   className="w-full gradient-button h-14 rounded-2xl text-lg font-black mt-4 shadow-lg"
                 >
-                  {isSaving ? <Loader2 className="w-6 h-6 animate-spin" /> : "SAVE TO CLOUD REGISTRY"}
+                  {isSaving ? <Loader2 className="w-6 h-6 animate-spin" /> : "SAVE MEMBER"}
                 </Button>
               </div>
             </div>
@@ -245,12 +247,12 @@ export default function AdminMembersPage() {
         <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 bg-white/5 px-8 py-6">
           <div>
             <CardTitle className="text-xl font-black uppercase italic text-foreground tracking-tighter">Live <span className="text-primary">Cloud Registry</span></CardTitle>
-            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Global Member Database Records</CardDescription>
+            <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Global Persistent Records</CardDescription>
           </div>
           <div className="relative w-full max-sm:w-full max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Search by name or key..." 
+              placeholder="Search registry..." 
               className="pl-10 bg-black/20 border-white/10 rounded-xl h-11"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -277,18 +279,18 @@ export default function AdminMembersPage() {
                   <TableRow key={member.id} className="border-white/5 hover:bg-white/5 group">
                     <TableCell className="pl-8 py-5">
                       <div className="flex items-center gap-4">
-                        <Avatar className="w-10 h-10 border-2 border-white/10 group-hover:border-primary transition-all">
+                        <Avatar className="w-10 h-10 border-2 border-white/10">
                           <AvatarImage src={`https://picsum.photos/seed/${member.id}/100/100`} />
-                          <AvatarFallback className="bg-primary/10 text-primary font-black uppercase text-xs">{member.name?.substring(0, 2)}</AvatarFallback>
+                          <AvatarFallback className="bg-primary/10 text-primary font-black">{member.name?.substring(0, 2)}</AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-black text-foreground text-sm uppercase tracking-tight italic leading-none mb-1">{member.name}</p>
+                          <p className="font-black text-foreground text-sm uppercase italic leading-none mb-1">{member.name}</p>
                           <p className="text-[9px] text-muted-foreground font-bold">{member.phone} • {member.age} YRS</p>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <code className="text-[11px] bg-primary/10 text-primary px-3 py-1.5 rounded-lg border border-primary/20 font-mono font-black tracking-widest">
+                      <code className="text-[11px] bg-primary/10 text-primary px-3 py-1.5 rounded-lg border border-primary/20 font-mono font-black">
                         {member.apiKey}
                       </code>
                     </TableCell>
@@ -302,7 +304,7 @@ export default function AdminMembersPage() {
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-9 w-9 hover:bg-rose-50/10 text-rose-500 transition-colors"
+                        className="h-9 w-9 hover:bg-rose-50/10 text-rose-500"
                         onClick={() => handleDeleteMember(member.id)}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -310,13 +312,6 @@ export default function AdminMembersPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {filteredMembers.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center py-16 text-muted-foreground uppercase font-black tracking-widest text-xs italic">
-                      No Records in Cloud Registry
-                    </TableCell>
-                  </TableRow>
-                )}
               </TableBody>
             </Table>
           )}
