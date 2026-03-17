@@ -1,58 +1,511 @@
-
 {
   "entities": {
-    "Member": {
-      "title": "Gym Member",
-      "description": "Represents a member of the gym with their subscription details and API key.",
+    "AdminUser": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdminUser",
       "type": "object",
+      "description": "Represents an administrative user with access to the FitAdmin Hub dashboard. This entity stores profile information, not authentication credentials.",
       "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AdminUser entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the administrative user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the administrative user, used for contact and potentially login through an external system.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The phone number of the administrative user."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the administrative user within the system (e.g., 'Manager', 'Staff')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the administrative user profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the administrative user profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Member": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Member",
+      "type": "object",
+      "description": "Stores detailed information about a gym member.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Member entity."
+        },
         "name": {
           "type": "string",
           "description": "The full name of the member."
         },
+        "age": {
+          "type": "number",
+          "description": "The age of the member in years."
+        },
         "phone": {
           "type": "string",
-          "description": "The contact phone number."
+          "description": "The contact phone number of the member."
         },
-        "age": {
+        "membershipPlanId": {
           "type": "string",
-          "description": "The age of the member."
+          "description": "Reference to the MembershipPlan the member is currently enrolled in. (Relationship: MembershipPlan 1:N Member)"
         },
-        "type": {
+        "startDate": {
           "type": "string",
-          "enum": ["Basic", "Premium", "Gold"],
-          "description": "The membership plan type."
+          "description": "The date when the member's current membership started.",
+          "format": "date"
         },
         "expiryDate": {
           "type": "string",
-          "format": "date",
-          "description": "The date when the membership expires."
+          "description": "The date when the member's current membership is set to expire.",
+          "format": "date"
         },
-        "apiKey": {
+        "photoUrl": {
           "type": "string",
-          "description": "The unique security key for member login."
+          "description": "URL to the member's profile photo.",
+          "format": "uri"
         },
         "status": {
           "type": "string",
-          "enum": ["Active", "Expired"],
-          "description": "Current status of the membership."
+          "description": "The current status of the member's enrollment (e.g., 'Active', 'Pending', 'Expired', 'Suspended')."
         },
-        "lastSeen": {
+        "createdAt": {
           "type": "string",
-          "format": "date",
-          "description": "The last date the member attended or logged in."
+          "description": "Timestamp when the member profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the member profile was last updated.",
+          "format": "date-time"
         }
       },
-      "required": ["name", "phone", "apiKey", "expiryDate"]
+      "required": [
+        "id",
+        "name",
+        "age",
+        "phone",
+        "membershipPlanId",
+        "startDate",
+        "expiryDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MembershipPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MembershipPlan",
+      "type": "object",
+      "description": "Defines various membership packages available at the gym, including pricing and features.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the MembershipPlan entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the membership plan (e.g., 'Monthly Premium', 'Annual Basic')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of what the membership plan offers."
+        },
+        "price": {
+          "type": "number",
+          "description": "The cost of the membership plan."
+        },
+        "durationInDays": {
+          "type": "number",
+          "description": "The duration of the membership plan in days (e.g., 30 for a monthly plan, 365 for an annual plan)."
+        },
+        "features": {
+          "type": "array",
+          "description": "A list of features or benefits included with this membership plan (e.g., 'Access to all classes', 'Personal Trainer sessions').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates whether the membership plan is currently active and available for purchase."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the membership plan was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the membership plan was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "price",
+        "durationInDays",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Attendance": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Attendance",
+      "type": "object",
+      "description": "Records a member's check-in and check-out times at the gym for attendance tracking.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Attendance record."
+        },
+        "memberId": {
+          "type": "string",
+          "description": "Reference to the Member who checked in. (Relationship: Member 1:N Attendance)"
+        },
+        "checkInTime": {
+          "type": "string",
+          "description": "Timestamp when the member checked into the gym.",
+          "format": "date-time"
+        },
+        "checkOutTime": {
+          "type": "string",
+          "description": "Timestamp when the member checked out of the gym. This can be null if the member is still checked in.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the attendance record (e.g., 'Checked-In', 'Checked-Out')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when this attendance record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "memberId",
+        "checkInTime",
+        "status",
+        "createdAt"
+      ]
+    },
+    "Payment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payment",
+      "type": "object",
+      "description": "Tracks financial transactions related to member memberships, allowing for revenue monitoring.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payment record."
+        },
+        "memberId": {
+          "type": "string",
+          "description": "Reference to the Member who made the payment. (Relationship: Member 1:N Payment)"
+        },
+        "membershipPlanId": {
+          "type": "string",
+          "description": "Reference to the MembershipPlan for which the payment was made. (Relationship: MembershipPlan 1:N Payment)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount paid in this transaction."
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "The date and time when the payment was processed.",
+          "format": "date-time"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "The method used for the payment (e.g., 'Credit Card', 'Cash', 'Bank Transfer', 'Online Payment')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the payment (e.g., 'Paid', 'Pending', 'Failed', 'Refunded')."
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "An optional identifier provided by the payment gateway or system for this transaction."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when this payment record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when this payment record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "memberId",
+        "membershipPlanId",
+        "amount",
+        "paymentDate",
+        "paymentMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WorkoutPlan",
+      "type": "object",
+      "description": "Defines pre-designed or customized workout routines that can be assigned to members.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the WorkoutPlan entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the workout plan (e.g., 'Full Body Strength', 'Beginner Cardio')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the workout plan, including goals and intensity."
+        },
+        "targetAudience": {
+          "type": "string",
+          "description": "The intended target audience for this plan (e.g., 'Beginner', 'Intermediate', 'Weight Loss', 'Muscle Gain')."
+        },
+        "exercises": {
+          "type": "array",
+          "description": "A list of exercises included in this workout plan, typically by name.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdByAdminId": {
+          "type": "string",
+          "description": "Reference to the AdminUser who created this workout plan. (Relationship: AdminUser 1:N WorkoutPlan)"
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "References to Members who are assigned this workout plan. (Relationship: Member N:N WorkoutPlan)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the workout plan was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the workout plan was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "targetAudience",
+        "exercises",
+        "createdByAdminId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApiKey": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ApiKey",
+      "type": "object",
+      "description": "Stores API keys generated by administrators for external system access or verification, as detailed in the user's request.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The unique API key string itself, serving as the identifier for this entity."
+        },
+        "adminUserId": {
+          "type": "string",
+          "description": "Reference to the AdminUser who generated this API key. (Relationship: AdminUser 1:N ApiKey)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the API key (e.g., 'active', 'revoked', 'expired')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the API key was generated.",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "description": "Optional timestamp indicating when the API key will expire, if applicable.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "adminUserId",
+        "status",
+        "createdAt"
+      ]
     }
   },
   "auth": {
-    "providers": ["password"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/members/{memberId}": {
-      "schema": "Member",
-      "description": "Collection of all gym members and their access credentials."
-    }
+    "structure": [
+      {
+        "path": "/adminUsers/{adminUserId}",
+        "definition": {
+          "entityName": "AdminUser",
+          "schema": {
+            "$ref": "#/backend/entities/AdminUser"
+          },
+          "description": "Stores profile information for administrative users. The document ID (`adminUserId`) matches the Firebase Authentication UID, serving as the primary way to identify an administrator (DBAC via existence).",
+          "params": [
+            {
+              "name": "adminUserId",
+              "description": "The unique Firebase Authentication UID of the administrative user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/apiKeys/{apiKeyId}",
+        "definition": {
+          "entityName": "ApiKey",
+          "schema": {
+            "$ref": "#/backend/entities/ApiKey"
+          },
+          "description": "Stores API keys generated by administrators. The document ID (`apiKeyId`) is the API key string itself. Includes denormalized 'adminUserId' for authorization independence, indicating the creator. Read access is public for verification, write access is restricted to authenticated administrators.",
+          "params": [
+            {
+              "name": "apiKeyId",
+              "description": "The unique API key string, used as the document identifier."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/membershipPlans/{planId}",
+        "definition": {
+          "entityName": "MembershipPlan",
+          "schema": {
+            "$ref": "#/backend/entities/MembershipPlan"
+          },
+          "description": "Defines various membership packages offered by the gym. These plans are managed by any authenticated administrator.",
+          "params": [
+            {
+              "name": "planId",
+              "description": "The unique identifier for the membership plan."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/members/{memberId}",
+        "definition": {
+          "entityName": "Member",
+          "schema": {
+            "$ref": "#/backend/entities/Member"
+          },
+          "description": "Stores detailed profiles for gym members. Managed by any authenticated administrator.",
+          "params": [
+            {
+              "name": "memberId",
+              "description": "The unique identifier for the member."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/members/{memberId}/attendance/{attendanceId}",
+        "definition": {
+          "entityName": "Attendance",
+          "schema": {
+            "$ref": "#/backend/entities/Attendance"
+          },
+          "description": "Records check-in and check-out times for a specific member. This subcollection directly links attendance records to their respective member. Managed by any authenticated administrator.",
+          "params": [
+            {
+              "name": "memberId",
+              "description": "The unique identifier of the parent member."
+            },
+            {
+              "name": "attendanceId",
+              "description": "The unique identifier for the attendance record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/members/{memberId}/payments/{paymentId}",
+        "definition": {
+          "entityName": "Payment",
+          "schema": {
+            "$ref": "#/backend/entities/Payment"
+          },
+          "description": "Tracks financial transactions made by a specific member. This subcollection directly links payment records to their respective member. Managed by any authenticated administrator.",
+          "params": [
+            {
+              "name": "memberId",
+              "description": "The unique identifier of the parent member."
+            },
+            {
+              "name": "paymentId",
+              "description": "The unique identifier for the payment record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/workoutPlans/{workoutPlanId}",
+        "definition": {
+          "entityName": "WorkoutPlan",
+          "schema": {
+            "$ref": "#/backend/entities/WorkoutPlan"
+          },
+          "description": "Defines workout routines. Includes 'createdByAdminId' for ownership tracking and 'memberIds' for assignment. Managed by any authenticated administrator.",
+          "params": [
+            {
+              "name": "workoutPlanId",
+              "description": "The unique identifier for the workout plan."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure for FitAdmin Hub prioritizes Authorization Independence and Query-Agnostic Rules (QAPs) by adhering to strict structural segregation and denormalization principles. Most collections are top-level to reflect their independent management by administrators. User data, such as Member profiles, and related transactional data (Attendance, Payments) are placed in logical subcollections to establish clear hierarchical relationships while still being managed by any authorized admin.\n\n**Authorization Independence:**\n1.  **Admin Role Denormalization:** Instead of relying on `get()` calls to a separate `roles` collection, administrative status is determined by the *existence* of a document in the `/adminUsers/{adminUserId}` collection where `adminUserId` matches `request.auth.uid`. This design means that any rule needing to check for admin status can do so with a single `exists()` call, which is performant and bypasses limitations with hierarchical `get()` operations in transactions or batched writes.\n2.  **API Key Ownership:** The `adminUserId` field within each `apiKeys/{apiKeyId}` document explicitly links the API key to its creating administrator. This allows for direct authorization checks (e.g., `request.auth.uid == resource.data.adminUserId`) without needing to traverse parent documents.\n3.  **Cross-Collection Admin Management:** For core entities like `/membershipPlans`, `/members`, `/workoutPlans`, and their subcollections (`/attendance`, `/payments`), access is granted to *any* authenticated administrator. This global admin access means that individual subcollection documents do not need to denormalize the `adminUserId` from their logical parent (e.g., a `member` doesn't need to contain an `adminId` for its `attendance` records, because the rule simply checks if `request.auth.uid` is generally an admin). This simplifies the data model significantly for an admin dashboard where multiple admins manage shared data.\n\n**QAPs (Queries Are Not Filters):**\n1.  **API Key Verification:** The `/apiKeys/{apiKeyId}` collection is explicitly designed for QAPs by allowing `read: if true;`. This enables external systems to verify an API key's existence without requiring authentication, directly fulfilling the user's requirement for key verification.\n2.  **Admin-Managed Data:** For all other collections (`/adminUsers`, `/membershipPlans`, `/members`, `/workoutPlans`, `/attendance`, `/payments`), rules will enforce `if isAdmin();`. This means that any `list` operation on these collections by an authenticated user will either succeed fully (if the user is an admin) or fail completely (if not). There is no implicit filtering of documents *within* the rule itself, which upholds the QAPs principle. The security posture is 'read-all/write-all' for authenticated administrators, which is appropriate for an admin dashboard.\n3.  **Path-Based Ownership for Admin Profiles:** The `/adminUsers/{adminUserId}` path inherently enforces QAPs for individual admin profiles. A `list` on this collection would only return profiles if the user is an admin. A `get` on `/adminUsers/{request.auth.uid}` would be specific to their own profile, which is clear and direct."
   }
 }

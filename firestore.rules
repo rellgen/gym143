@@ -1,0 +1,148 @@
+rules_version = '2';
+
+/**
+ * FitAdmin Hub - Firestore Security Rules
+ * 
+ * Core Philosophy:
+ * This ruleset enforces an Administrator-centric security model. Access to sensitive gym operations, 
+ * member data, and financial records is strictly limited to users who have an existing profile 
+ * within the `/adminUsers` collection. This profile acts as the source of truth for administrative 
+ * privileges (DBAC - Database-Based Access Control).
+ * 
+ * Data Structure:
+ * - /adminUsers: Profile data for administrators. Access is self-managed by the specific admin.
+ * - /apiKeys: Publicly readable for verification purposes, but only writable by administrators.
+ * - /members: Top-level collection containing member profiles.
+ * - /members/{memberId}/attendance: Subcollection for tracking check-ins.
+ * - /members/{memberId}/payments: Subcollection for tracking financial transactions.
+ * - /membershipPlans: Shared configurations for gym packages.
+ * - /workoutPlans: Shared workout routines.
+ * 
+ * Key Security Decisions:
+ * - Admin Status Verification: Administrative status is verified by the presence of a document 
+ *   matching the user's Auth UID in the `/adminUsers` collection. This avoids complex role-mapping logic.
+ * - Public API Key Verification: To support external system integrations as requested, the 
+ *   `/apiKeys` collection allows public read access. Writes remain strictly administrative.
+ * - Relational Integrity: On document creation within user-scoped paths, the rules enforce that 
+ *   the internal data matches the document path (e.g., adminUserId must match the path ID).
+ * - Prototyping Flexibility: These rules prioritize "who" can access data over "what" the data 
+ *   looks like. Schema validation is omitted for non-relational fields to allow rapid development.
+ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the user is authenticated with Firebase Auth. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user's UID matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Checks if the authenticated user has an entry in the adminUsers collection. */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid));
+    }
+
+    /** @description Combines admin check with document existence for updates and deletes. */
+    function isExistingAdmin() {
+      return isAdmin() && resource != null;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for Administrator profiles. Admins manage their own profile data.
+     * @path /adminUsers/{adminUserId}
+     * @allow (get) Any logged-in admin can read profiles; (create) Admin creates their own profile.
+     * @deny (create) User tries to create a profile for a different UID.
+     * @principle Path-based ownership and existence-based role verification.
+     */
+    match /adminUsers/{adminUserId} {
+      allow get, list: if isAdmin();
+      allow create: if isOwner(adminUserId) && request.resource.data.id == adminUserId;
+      allow update, delete: if isOwner(adminUserId) && resource != null;
+    }
+
+    /**
+     * @description API keys for external verification. Public read, admin-only management.
+     * @path /apiKeys/{apiKeyId}
+     * @allow (get) Anyone (even unauthenticated) can verify an API key exists.
+     * @deny (update) Non-admin user tries to revoke a key.
+     * @principle Public Read with Owner-Only (Admin) Writes.
+     */
+    match /apiKeys/{apiKeyId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && request.resource.data.adminUserId == request.auth.uid;
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Global gym membership plans.
+     * @path /membershipPlans/{planId}
+     * @allow (list) Authenticated admins can view all plans.
+     * @deny (create) Unauthenticated user attempts to create a plan.
+     * @principle Administrator-only data management.
+     */
+    match /membershipPlans/{planId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Core member profiles and their nested history.
+     * @path /members/{memberId}
+     * @allow (update) An admin updates a member's phone or status.
+     * @deny (get) A member (not an admin) tries to read their own profile via this path.
+     * @principle Restricts gym member data to staff/admin access only.
+     */
+    match /members/{memberId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if isExistingAdmin();
+
+      /**
+       * @description Attendance logs nested under specific members.
+       * @path /members/{memberId}/attendance/{attendanceId}
+       * @allow (create) Admin checks a member in.
+       * @principle Inherited administrative control for subcollections.
+       */
+      match /attendance/{attendanceId} {
+        allow get, list: if isAdmin();
+        allow create: if isAdmin();
+        allow update, delete: if isExistingAdmin();
+      }
+
+      /**
+       * @description Payment records nested under specific members.
+       * @path /members/{memberId}/payments/{paymentId}
+       * @allow (list) Admin views a member's payment history.
+       * @principle Secure financial auditing by authorized staff.
+       */
+      match /payments/{paymentId} {
+        allow get, list: if isAdmin();
+        allow create: if isAdmin();
+        allow update, delete: if isExistingAdmin();
+      }
+    }
+
+    /**
+     * @description Reusable workout routines created by admins.
+     * @path /workoutPlans/{workoutPlanId}
+     * @allow (create) Admin defines a new workout routine.
+     * @deny (delete) Deleting a plan that does not exist.
+     * @principle Shared administrative resource management.
+     */
+    match /workoutPlans/{workoutPlanId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.createdByAdminId == request.auth.uid;
+      allow update, delete: if isExistingAdmin();
+    }
+  }
+}
