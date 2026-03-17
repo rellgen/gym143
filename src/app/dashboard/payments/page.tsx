@@ -53,7 +53,7 @@ export default function PaymentsPage() {
     setLoadingPlan(plan.id);
 
     const options = {
-      key: "rzp_test_GYMFORCEKEY", // Dummy test key for prototype
+      key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_GYMFORCEKEY",
       amount: plan.price * 100, // Amount in paise
       currency: "INR",
       name: "GYM FORCE",
