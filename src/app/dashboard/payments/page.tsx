@@ -52,13 +52,16 @@ export default function PaymentsPage() {
   const handleRazorpayPayment = (plan: typeof plans[0]) => {
     setLoadingPlan(plan.id);
 
+    // Get the Key ID from env or fallback to a placeholder for testing
+    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_GYMFORCEKEY";
+
     const options = {
-      key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_GYMFORCEKEY",
+      key: razorpayKeyId,
       amount: plan.price * 100, // Amount in paise
       currency: "INR",
       name: "GYM FORCE",
       description: `Purchase ${plan.name} Membership`,
-      image: "https://picsum.photos/seed/gymlogo/200/200",
+      image: "https://picsum.photos/seed/gymforce/200/200",
       handler: function (response: any) {
         toast({
           title: "PAYMENT SUCCESSFUL",
@@ -88,6 +91,16 @@ export default function PaymentsPage() {
         }
       }
     };
+
+    if (!(window as any).Razorpay) {
+      toast({
+        variant: "destructive",
+        title: "PAYMENT ERROR",
+        description: "Razorpay SDK failed to load. Please refresh and try again.",
+      });
+      setLoadingPlan(null);
+      return;
+    }
 
     const rzp = new (window as any).Razorpay(options);
     rzp.open();
