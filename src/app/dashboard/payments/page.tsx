@@ -50,23 +50,31 @@ export default function PaymentsPage() {
   const [loadingPlan, setLoadingPlan] = useState<number | null>(null);
 
   const handleRazorpayPayment = (plan: typeof plans[0]) => {
-    setLoadingPlan(plan.id);
-
-    // Get the Key ID from environment variables
-    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-
-    if (!razorpayKeyId) {
+    // Safety check for Razorpay SDK
+    if (!(window as any).Razorpay) {
       toast({
         variant: "destructive",
-        title: "CONFIGURATION ERROR",
-        description: "Razorpay Key ID is missing from environment variables.",
+        title: "PAYMENT ERROR",
+        description: "Razorpay SDK failed to load. Please refresh and try again.",
       });
-      setLoadingPlan(null);
       return;
     }
 
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+
+    if (!keyId || keyId === "rzp_test_YOUR_KEY_ID") {
+      toast({
+        variant: "destructive",
+        title: "CONFIGURATION ERROR",
+        description: "Razorpay Key ID is not configured correctly in .env",
+      });
+      return;
+    }
+
+    setLoadingPlan(plan.id);
+
     const options = {
-      key: razorpayKeyId,
+      key: keyId,
       amount: plan.price * 100, // Amount in paise
       currency: "INR",
       name: "GYM FORCE",
@@ -75,14 +83,14 @@ export default function PaymentsPage() {
       handler: function (response: any) {
         toast({
           title: "PAYMENT SUCCESSFUL",
-          description: `Transaction ID: ${response.razorpay_payment_id}. Access granted!`,
+          description: `Transaction ID: ${response.razorpay_payment_id}. Redirecting to dashboard...`,
           className: "bg-emerald-500 text-white font-black",
         });
-        setLoadingPlan(null);
-        // Redirect back to dashboard after payment success
+        
+        // Brief delay before redirect to show success toast
         setTimeout(() => {
           window.location.href = "/dashboard";
-        }, 2000);
+        }, 1500);
       },
       prefill: {
         name: "Member Name",
@@ -90,7 +98,8 @@ export default function PaymentsPage() {
         contact: "9999999999",
       },
       notes: {
-        address: "Gym Force HQ",
+        plan_id: plan.id,
+        plan_name: plan.name
       },
       theme: {
         color: "#86CC24", // Primary Gym Force color
@@ -102,27 +111,17 @@ export default function PaymentsPage() {
       }
     };
 
-    if (!(window as any).Razorpay) {
-      toast({
-        variant: "destructive",
-        title: "PAYMENT ERROR",
-        description: "Razorpay SDK failed to load. Please refresh and try again.",
-      });
-      setLoadingPlan(null);
-      return;
-    }
-
     try {
       const rzp = new (window as any).Razorpay(options);
       rzp.open();
     } catch (error) {
-      console.error("Razorpay error:", error);
+      console.error("Razorpay initiation error:", error);
+      setLoadingPlan(null);
       toast({
         variant: "destructive",
         title: "PAYMENT FAILED",
-        description: "Could not initialize Razorpay checkout.",
+        description: "Could not launch the payment gateway.",
       });
-      setLoadingPlan(null);
     }
   };
 
