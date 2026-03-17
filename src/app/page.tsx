@@ -15,9 +15,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useFirestore } from '@/firebase';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 
 export default function LoginPage() {
   const router = useRouter();
+  const firestore = useFirestore();
 
   const [view, setView] = useState<'client' | 'admin'>('client');
   const [apiKey, setApiKey] = useState('');
@@ -27,19 +30,21 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const handleClientLogin = (e: React.FormEvent) => {
+  const handleClientLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
     
     const normalizedKey = apiKey.trim().toUpperCase();
-    const savedMembers = JSON.parse(localStorage.getItem("gym_members") || "[]");
-    
-    const member = savedMembers.find((m: any) => m.apiKey.toUpperCase() === normalizedKey);
 
-    setTimeout(() => {
-      if (member) {
-        const expiry = new Date(member.expiryDate);
+    try {
+      const membersRef = collection(firestore, "members");
+      const q = query(membersRef, where("apiKey", "==", normalizedKey));
+      const querySnapshot = await getDocs(q);
+
+      if (!querySnapshot.empty) {
+        const memberData = querySnapshot.docs[0].data();
+        const expiry = new Date(memberData.expiryDate);
         const today = new Date();
         const isActive = expiry > today;
 
@@ -47,23 +52,26 @@ export default function LoginPage() {
           setSuccess(true);
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
-            userName: member.name,
-            membershipPlan: member.type || "Premium",
-            expiryDate: member.expiryDate,
-            phone: member.phone || "N/A",
-            age: member.age || "N/A",
-            id: member.id,
+            userName: memberData.name,
+            membershipPlan: memberData.type || "Premium",
+            expiryDate: memberData.expiryDate,
+            phone: memberData.phone || "N/A",
+            age: memberData.age || "N/A",
+            id: memberData.id,
           }));
           setTimeout(() => router.push('/dashboard'), 1000);
         } else {
-          setError(`ACCESS DENIED: Membership expired on ${member.expiryDate}.`);
+          setError(`ACCESS DENIED: Membership expired on ${memberData.expiryDate}.`);
           setIsLoading(false);
         }
       } else {
-        setError('UNAUTHORIZED: No matching key found in Registry.');
+        setError('UNAUTHORIZED: No matching key found in Cloud Registry.');
         setIsLoading(false);
       }
-    }, 800);
+    } catch (e) {
+      setError('CLOUD SYNC ERROR: Failed to reach registry.');
+      setIsLoading(false);
+    }
   };
 
   const handleAdminLogin = (e: React.FormEvent) => {
@@ -113,7 +121,7 @@ export default function LoginPage() {
           <div className="p-5 bg-primary/10 rounded-[2.5rem] mb-5 border border-primary/20 shadow-[0_0_40px_rgba(134,204,36,0.2)]">
             <Dumbbell className="w-14 h-14 text-primary" />
           </div>
-          <h1 className="text-5xl font-headline font-black text-foreground tracking-tighter text-neon uppercase italic">CORE<span className="text-primary">FORCE</span></h1>
+          <h1 className="text-5xl font-headline font-black text-foreground tracking-tighter text-neon uppercase italic">GYM<span className="text-primary">FORCE</span></h1>
           <p className="text-muted-foreground mt-3 font-black tracking-widest uppercase text-[10px] opacity-80">
             {view === 'admin' ? 'Restricted Access • Admin HQ' : 'Elite Access • Identity Verification'}
           </p>
@@ -164,7 +172,7 @@ export default function LoginPage() {
                     <Input 
                       id="email" 
                       type="email" 
-                      placeholder="admin@coreforce.gym" 
+                      placeholder="admin@gymforce.com" 
                       className="pl-12 h-14 bg-white/5 border-white/10 rounded-2xl focus:border-primary/50 transition-all text-base"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}

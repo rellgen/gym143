@@ -4,16 +4,14 @@
 import { useEffect, useState } from "react";
 import { 
   Users, 
-  TrendingUp, 
   CircleDollarSign, 
   Activity,
-  ArrowUpRight,
   UserPlus,
-  AlertTriangle,
   Sparkles,
   UserCheck,
   UserX,
-  CalendarCheck
+  CalendarCheck,
+  Loader2
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,9 +23,11 @@ import {
   ChartTooltipContent,
   type ChartConfig
 } from "@/components/ui/chart";
-import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Area, AreaChart, Line, LineChart } from "recharts";
+import { Bar, BarChart, XAxis, YAxis, CartesianGrid } from "recharts";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
 
 const growthData = [
   { name: "Mon", signups: 12 },
@@ -44,56 +44,50 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function AdminDashboardPage() {
+  const firestore = useFirestore();
   const [summary, setSummary] = useState<DailyGymActivitySummaryOutput | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
-  const [stats, setStats] = useState({
-    total: 0,
-    active: 0,
-    expired: 0
-  });
+
+  const membersRef = useMemoFirebase(() => collection(firestore, "members"), [firestore]);
+  const { data: members = [], isLoading: isRegistryLoading } = useCollection(membersRef);
+
+  const stats = {
+    total: members?.length || 0,
+    active: members?.filter((m: any) => new Date(m.expiryDate) > new Date()).length || 0,
+    expired: (members?.length || 0) - (members?.filter((m: any) => new Date(m.expiryDate) > new Date()).length || 0)
+  };
 
   useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem("gym_members") || "[]");
-    const total = saved.length;
-    const active = saved.filter((m: any) => new Date(m.expiryDate) > new Date()).length;
-    setStats({
-      total,
-      active,
-      expired: total - active
-    });
-
-    async function fetchSummary() {
-      setIsLoadingSummary(true);
-      try {
-        const result = await dailyGymActivitySummary({
-          currentDate: new Date().toLocaleDateString(),
-          newSignUps: saved.slice(-3).map((m: any) => `${m.name} (${m.type})`),
-          attendanceHighlights: ["Morning HIIT: 95% capacity", "Evening Yoga: 88% capacity"],
-          pendingIssues: ["Treadmill 4 maintenance required", "Water cooler filter replacement"]
-        });
-        setSummary(result);
-      } catch (e: any) {
-        if (e.message?.includes('429') || e.message?.includes('quota')) {
-          setSummary({ summary: "AI Summary is currently unavailable due to API rate limits. Please try again in a few minutes." });
-        } else {
-          setSummary({ summary: "Unable to generate daily briefing at this time." });
+    if (members?.length > 0 && !summary && !isLoadingSummary) {
+      async function fetchSummary() {
+        setIsLoadingSummary(true);
+        try {
+          const result = await dailyGymActivitySummary({
+            currentDate: new Date().toLocaleDateString(),
+            newSignUps: (members || []).slice(-3).map((m: any) => `${m.name} (${m.type})`),
+            attendanceHighlights: ["Morning HIIT: 95% capacity", "Evening Yoga: 88% capacity"],
+            pendingIssues: ["Treadmill 4 maintenance required", "Water cooler filter replacement"]
+          });
+          setSummary(result);
+        } catch (e: any) {
+          setSummary({ summary: "AI Summary is currently unavailable. Registry data is active." });
+        } finally {
+          setIsLoadingSummary(false);
         }
-      } finally {
-        setIsLoadingSummary(false);
       }
+      fetchSummary();
     }
-    fetchSummary();
-  }, []);
+  }, [members]);
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-4xl font-headline font-black text-foreground tracking-tight uppercase">
-            Admin <span className="text-primary">Headquarters</span>
+            Gym Force <span className="text-primary">HQ</span>
           </h1>
           <p className="text-muted-foreground mt-1 flex items-center gap-2">
-            <Activity className="w-3 h-3 text-primary" /> Registry Online • Local Sync Active
+            <Activity className="w-3 h-3 text-primary" /> Registry Online • Cloud Database Active
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -107,7 +101,7 @@ export default function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { label: "Total Members", value: stats.total.toLocaleString(), icon: Users, trend: "Registry", color: "text-primary" },
+          { label: "Total Members", value: stats.total.toLocaleString(), icon: Users, trend: "Cloud Registry", color: "text-primary" },
           { label: "Active Members", value: stats.active.toLocaleString(), icon: UserCheck, trend: "Verified", color: "text-emerald-500" },
           { label: "Expired", value: stats.expired.toLocaleString(), icon: UserX, trend: "Blocked", color: "text-rose-500" },
           { label: "Today Attendance", value: "84", icon: CalendarCheck, trend: "Live", color: "text-sky-500" },
@@ -124,7 +118,9 @@ export default function AdminDashboardPage() {
                 </Badge>
               </div>
               <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{stat.label}</p>
-              <h4 className="text-2xl font-black mt-1">{stat.value}</h4>
+              <h4 className="text-2xl font-black mt-1">
+                {isRegistryLoading && idx < 3 ? <Loader2 className="w-5 h-5 animate-spin" /> : stat.value}
+              </h4>
             </CardContent>
           </Card>
         ))}
@@ -149,7 +145,7 @@ export default function AdminDashboardPage() {
               </div>
             ) : (
               <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line bg-white/5 p-4 rounded-2xl border border-white/5">
-                {summary?.summary || "Analyzing local registry data..."}
+                {summary?.summary || "Analyzing Cloud Registry data..."}
               </div>
             )}
             <Button 
