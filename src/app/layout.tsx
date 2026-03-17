@@ -3,9 +3,10 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import { Toaster } from '@/components/ui/toaster';
+import Script from 'next/script';
 
 export const metadata: Metadata = {
-  title: 'COREFORCE - Elite Gym Member Hub',
+  title: 'GYM FORCE - Elite Member Hub',
   description: 'Access your elite gym membership, workout plans, and status.',
 };
 
@@ -26,6 +27,11 @@ export default function RootLayout({
           {children}
           <Toaster />
         </FirebaseClientProvider>
+        <Script 
+          id="razorpay-checkout"
+          src="https://checkout.razorpay.com/v1/checkout.js"
+          strategy="beforeInteractive"
+        />
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState } from "react";
 import { 
   CircleDollarSign, 
   Check, 
@@ -8,11 +9,13 @@ import {
   Clock, 
   ShoppingCart,
   ShieldCheck,
-  CreditCard
+  CreditCard,
+  Loader2
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 const plans = [
@@ -43,6 +46,53 @@ const plans = [
 ];
 
 export default function PaymentsPage() {
+  const { toast } = useToast();
+  const [loadingPlan, setLoadingPlan] = useState<number | null>(null);
+
+  const handleRazorpayPayment = (plan: typeof plans[0]) => {
+    setLoadingPlan(plan.id);
+
+    const options = {
+      key: "rzp_test_GYMFORCEKEY", // Dummy test key for prototype
+      amount: plan.price * 100, // Amount in paise
+      currency: "INR",
+      name: "GYM FORCE",
+      description: `Purchase ${plan.name} Membership`,
+      image: "https://picsum.photos/seed/gymlogo/200/200",
+      handler: function (response: any) {
+        toast({
+          title: "PAYMENT SUCCESSFUL",
+          description: `Transaction ID: ${response.razorpay_payment_id}. Access granted!`,
+          className: "bg-emerald-500 text-white font-black",
+        });
+        setLoadingPlan(null);
+        // Redirect back to dashboard after payment
+        setTimeout(() => {
+          window.location.href = "/dashboard";
+        }, 2000);
+      },
+      prefill: {
+        name: "Member Name",
+        email: "member@gymforce.com",
+        contact: "9999999999",
+      },
+      notes: {
+        address: "Gym Force HQ",
+      },
+      theme: {
+        color: "#86CC24", // Primary Gym Force color
+      },
+      modal: {
+        ondismiss: function() {
+          setLoadingPlan(null);
+        }
+      }
+    };
+
+    const rzp = new (window as any).Razorpay(options);
+    rzp.open();
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -51,7 +101,7 @@ export default function PaymentsPage() {
             Finance <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase font-black tracking-widest flex items-center gap-2">
-            <ShieldCheck className="w-3 h-3 text-primary" /> Secure Gateway • Membership Tiers
+            <ShieldCheck className="w-3 h-3 text-primary" /> Secure Gateway • UPI & Cards Enabled
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -98,8 +148,18 @@ export default function PaymentsPage() {
               </ul>
 
               <div className="pt-4">
-                <Button className="w-full gradient-button gap-2 shadow-lg h-14 text-lg">
-                  <ShoppingCart className="w-5 h-5" /> BUY NOW
+                <Button 
+                  className="w-full gradient-button gap-2 shadow-lg h-14 text-lg"
+                  onClick={() => handleRazorpayPayment(plan)}
+                  disabled={loadingPlan === plan.id}
+                >
+                  {loadingPlan === plan.id ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <>
+                      <ShoppingCart className="w-5 h-5" /> BUY NOW
+                    </>
+                  )}
                 </Button>
               </div>
             </CardContent>
@@ -110,11 +170,11 @@ export default function PaymentsPage() {
       <Card className="glass-card border-none bg-primary/5 p-8 text-center max-w-2xl mx-auto">
         <CardContent className="p-0 space-y-4">
           <div className="flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-primary">
-            <Zap className="w-5 h-5 animate-pulse" /> Secure Transaction Protocol Active
+            <Zap className="w-5 h-5 animate-pulse" /> Razorpay Secure Transaction Protocol Active
           </div>
           <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest opacity-60 leading-relaxed">
-            All membership contributions are processed via CORE-SECURE encryption. 
-            Digital receipts are dispatched to your registered network identity instantly.
+            All membership contributions are processed via Razorpay's end-to-end encryption. 
+            Digital receipts are dispatched to your registered network identity instantly upon redirection.
           </p>
         </CardContent>
       </Card>
