@@ -1,28 +1,121 @@
 
 "use client";
 
-import { CircleDollarSign, Lock } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { 
+  CircleDollarSign, 
+  Check, 
+  Zap, 
+  Clock, 
+  ShoppingCart,
+  ShieldCheck,
+  CreditCard
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+
+const plans = [
+  { 
+    id: 1, 
+    name: "Elite Monthly", 
+    price: 1499, 
+    duration: "30 Days", 
+    benefits: ["24/7 Access", "1 Free Trainer Session", "Locker Room Access"], 
+    popular: false 
+  },
+  { 
+    id: 2, 
+    name: "Sprint 3-Month", 
+    price: 3999, 
+    duration: "90 Days", 
+    benefits: ["Priority Booking", "Nutrition Guide", "Pool Access"], 
+    popular: true 
+  },
+  { 
+    id: 3, 
+    name: "Immortal Yearly", 
+    price: 10999, 
+    duration: "365 Days", 
+    benefits: ["VIP Lounge", "Unlimited Training", "Free Supplements"], 
+    popular: false 
+  },
+];
 
 export default function PaymentsPage() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-6 text-center">
-      <div className="p-6 bg-primary/10 rounded-full border border-primary/20 shadow-[0_0_30px_rgba(134,204,36,0.1)]">
-        <CircleDollarSign className="w-16 h-16 text-primary" />
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <h1 className="text-4xl font-headline font-black text-foreground tracking-tight uppercase italic">
+            Finance <span className="text-primary">Registry</span>
+          </h1>
+          <p className="text-muted-foreground mt-1 text-[10px] uppercase font-black tracking-widest flex items-center gap-2">
+            <ShieldCheck className="w-3 h-3 text-primary" /> Secure Gateway • Membership Tiers
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" className="border-white/10 hover:bg-white/5 font-black uppercase text-xs">
+            <CreditCard className="w-4 h-4 mr-2 text-primary" /> View History
+          </Button>
+        </div>
       </div>
-      <div className="space-y-2">
-        <h1 className="text-4xl font-black uppercase italic tracking-tighter">Finance <span className="text-primary">Registry</span></h1>
-        <p className="text-muted-foreground max-w-md mx-auto">
-          View your invoices, manage renewals, and track membership contributions in one secure location.
-        </p>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {plans.map((plan) => (
+          <Card key={plan.id} className={cn(
+            "glass-card border-none relative overflow-hidden group hover:neon-border transition-all duration-500",
+            plan.popular ? "bg-primary/10 border-primary/20" : ""
+          )}>
+            {plan.popular && (
+              <div className="absolute top-0 right-0">
+                <div className="bg-primary text-primary-foreground text-[8px] font-black uppercase px-3 py-1 rotate-45 translate-x-3 translate-y-1 shadow-2xl">
+                  Best Value
+                </div>
+              </div>
+            )}
+            <CardHeader>
+              <CardTitle className="text-xl font-black italic uppercase text-foreground group-hover:text-primary transition-colors">
+                {plan.name}
+              </CardTitle>
+              <CardDescription className="flex items-center gap-2 text-primary font-bold">
+                <Clock className="w-3 h-3" /> {plan.duration}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-baseline gap-1">
+                <span className="text-4xl font-black text-foreground">₹{plan.price}</span>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold">/ Access Term</span>
+              </div>
+              
+              <ul className="space-y-2">
+                {plan.benefits.map((benefit, i) => (
+                  <li key={i} className="flex items-start gap-2 text-[11px] text-muted-foreground">
+                    <Check className="w-3 h-3 text-primary mt-0.5 shrink-0" />
+                    {benefit}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pt-4">
+                <Button className="w-full gradient-button gap-2 shadow-lg h-14 text-lg">
+                  <ShoppingCart className="w-5 h-5" /> BUY NOW
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
-      <Card className="glass-card border-none bg-white/5 p-8 max-w-sm">
+
+      <Card className="glass-card border-none bg-primary/5 p-8 text-center max-w-2xl mx-auto">
         <CardContent className="p-0 space-y-4">
-          <div className="flex items-center gap-3 text-sm font-bold text-muted-foreground opacity-50">
-            <Lock className="w-4 h-4" /> Secure Gateway Pending
+          <div className="flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-primary">
+            <Zap className="w-5 h-5 animate-pulse" /> Secure Transaction Protocol Active
           </div>
-          <Button className="gradient-button w-full">Request Statement</Button>
+          <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest opacity-60 leading-relaxed">
+            All membership contributions are processed via CORE-SECURE encryption. 
+            Digital receipts are dispatched to your registered network identity instantly.
+          </p>
         </CardContent>
       </Card>
     </div>
