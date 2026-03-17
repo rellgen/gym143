@@ -52,8 +52,18 @@ export default function PaymentsPage() {
   const handleRazorpayPayment = (plan: typeof plans[0]) => {
     setLoadingPlan(plan.id);
 
-    // Get the Key ID from env or fallback to a placeholder for testing
-    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_GYMFORCEKEY";
+    // Get the Key ID from environment variables
+    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+
+    if (!razorpayKeyId) {
+      toast({
+        variant: "destructive",
+        title: "CONFIGURATION ERROR",
+        description: "Razorpay Key ID is missing from environment variables.",
+      });
+      setLoadingPlan(null);
+      return;
+    }
 
     const options = {
       key: razorpayKeyId,
@@ -69,7 +79,7 @@ export default function PaymentsPage() {
           className: "bg-emerald-500 text-white font-black",
         });
         setLoadingPlan(null);
-        // Redirect back to dashboard after payment
+        // Redirect back to dashboard after payment success
         setTimeout(() => {
           window.location.href = "/dashboard";
         }, 2000);
@@ -102,8 +112,18 @@ export default function PaymentsPage() {
       return;
     }
 
-    const rzp = new (window as any).Razorpay(options);
-    rzp.open();
+    try {
+      const rzp = new (window as any).Razorpay(options);
+      rzp.open();
+    } catch (error) {
+      console.error("Razorpay error:", error);
+      toast({
+        variant: "destructive",
+        title: "PAYMENT FAILED",
+        description: "Could not initialize Razorpay checkout.",
+      });
+      setLoadingPlan(null);
+    }
   };
 
   return (
