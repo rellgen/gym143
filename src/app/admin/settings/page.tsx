@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState, useEffect } from "react";
 import { 
   Settings, 
   ShieldCheck, 
@@ -11,7 +12,8 @@ import {
   Lock,
   Zap,
   Save,
-  Key
+  Key,
+  Loader2
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,17 +21,76 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc, setDoc } from "firebase/firestore";
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = () => {
-    toast({
-      title: "Settings Deployed",
-      description: "System configuration updated in the cloud.",
-      className: "bg-primary text-primary-foreground font-black",
-    });
+  // Memoize the settings document reference
+  const settingsRef = useMemoFirebase(() => doc(firestore, "settings", "global"), [firestore]);
+  const { data: cloudSettings, isLoading: isSettingsLoading } = useDoc(settingsRef);
+
+  // Local state for form fields
+  const [settings, setSettings] = useState({
+    razorpayKeyId: "",
+    razorpaySecret: "",
+    brandName: "GYM FORCE",
+    primaryColor: "#86CC24",
+    autoKeyRotation: true,
+    ipRestriction: false,
+    auditLogging: true
+  });
+
+  // Sync cloud data to local state when loaded
+  useEffect(() => {
+    if (cloudSettings) {
+      setSettings({
+        razorpayKeyId: cloudSettings.razorpayKeyId || "",
+        razorpaySecret: cloudSettings.razorpaySecret || "",
+        brandName: cloudSettings.brandName || "GYM FORCE",
+        primaryColor: cloudSettings.primaryColor || "#86CC24",
+        autoKeyRotation: cloudSettings.autoKeyRotation ?? true,
+        ipRestriction: cloudSettings.ipRestriction ?? false,
+        auditLogging: cloudSettings.auditLogging ?? true
+      });
+    }
+  }, [cloudSettings]);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      await setDoc(settingsRef, {
+        ...settings,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      toast({
+        title: "Settings Deployed",
+        description: "System configuration updated in the cloud registry.",
+        className: "bg-primary text-primary-foreground font-black",
+      });
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Sync Error",
+        description: "Failed to save settings to the cloud.",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
+
+  if (isSettingsLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" />
+        <p className="text-[10px] font-black uppercase tracking-widest text-primary">Accessing Secure Config...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -42,8 +103,9 @@ export default function SettingsPage() {
             <Settings className="w-3 h-3 text-primary" /> HQ Operational Parameters
           </p>
         </div>
-        <Button onClick={handleSave} className="gradient-button gap-2 px-8">
-          <Save className="w-4 h-4" /> Save Changes
+        <Button onClick={handleSave} disabled={isSaving} className="gradient-button gap-2 px-8">
+          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          Save Changes
         </Button>
       </div>
 
@@ -64,7 +126,8 @@ export default function SettingsPage() {
                   <Input 
                     placeholder="rzp_live_..." 
                     className="bg-black/20 border-white/10 pl-10"
-                    defaultValue={process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID}
+                    value={settings.razorpayKeyId}
+                    onChange={(e) => setSettings({...settings, razorpayKeyId: e.target.value})}
                   />
                 </div>
               </div>
@@ -76,7 +139,8 @@ export default function SettingsPage() {
                     type="password"
                     placeholder="••••••••••••" 
                     className="bg-black/20 border-white/10 pl-10"
-                    defaultValue="••••••••••••"
+                    value={settings.razorpaySecret}
+                    onChange={(e) => setSettings({...settings, razorpaySecret: e.target.value})}
                   />
                 </div>
               </div>
@@ -91,16 +155,19 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               {[
-                { label: "Automatic Key Rotation", desc: "Regenerate member keys every 90 days", active: true },
-                { label: "IP Restriction", desc: "Limit HQ access to authorized subnetworks", active: false },
-                { label: "Audit Logging", desc: "Track all administrative database mutations", active: true },
-              ].map((setting, i) => (
-                <div key={i} className="flex items-center justify-between">
+                { id: "autoKeyRotation", label: "Automatic Key Rotation", desc: "Regenerate member keys every 90 days" },
+                { id: "ipRestriction", label: "IP Restriction", desc: "Limit HQ access to authorized subnetworks" },
+                { id: "auditLogging", label: "Audit Logging", desc: "Track all administrative database mutations" },
+              ].map((setting) => (
+                <div key={setting.id} className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <p className="text-xs font-black uppercase text-foreground">{setting.label}</p>
                     <p className="text-[10px] text-muted-foreground">{setting.desc}</p>
                   </div>
-                  <Switch defaultChecked={setting.active} />
+                  <Switch 
+                    checked={(settings as any)[setting.id]} 
+                    onCheckedChange={(val) => setSettings({...settings, [setting.id]: val})} 
+                  />
                 </div>
               ))}
             </CardContent>
@@ -117,13 +184,24 @@ export default function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label className="text-[10px] uppercase font-black text-muted-foreground">Brand Name</Label>
-                <Input defaultValue="GYM FORCE" className="bg-black/20 border-white/10" />
+                <Input 
+                  value={settings.brandName} 
+                  onChange={(e) => setSettings({...settings, brandName: e.target.value})}
+                  className="bg-black/20 border-white/10 uppercase font-black" 
+                />
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] uppercase font-black text-muted-foreground">Primary Accent Color</Label>
                 <div className="flex gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary shadow-[0_0_15px_rgba(134,204,36,0.5)]" />
-                  <Input defaultValue="#86CC24" className="bg-black/20 border-white/10" />
+                  <div 
+                    className="w-10 h-10 rounded-xl shadow-lg border border-white/10" 
+                    style={{ backgroundColor: settings.primaryColor }} 
+                  />
+                  <Input 
+                    value={settings.primaryColor} 
+                    onChange={(e) => setSettings({...settings, primaryColor: e.target.value})}
+                    className="bg-black/20 border-white/10" 
+                  />
                 </div>
               </div>
             </CardContent>
@@ -146,7 +224,11 @@ export default function SettingsPage() {
                   </div>
                 </div>
               </div>
-              <Button variant="outline" className="w-full border-white/10 hover:bg-white/5 text-[10px] font-black uppercase">
+              <Button 
+                variant="outline" 
+                className="w-full border-white/10 hover:bg-white/5 text-[10px] font-black uppercase"
+                onClick={() => window.location.reload()}
+              >
                 Flush Cache & Resync
               </Button>
             </CardContent>
