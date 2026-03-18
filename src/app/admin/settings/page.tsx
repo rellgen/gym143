@@ -39,7 +39,7 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState({
     razorpayKeyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "",
     razorpaySecret: "",
-    brandName: "COREFORCE",
+    brandName: "GYMFORCE",
     primaryColor: "#86CC24",
     autoKeyRotation: true,
     ipRestriction: false,
@@ -52,7 +52,7 @@ export default function SettingsPage() {
       setSettings({
         razorpayKeyId: cloudSettings.razorpayKeyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "",
         razorpaySecret: cloudSettings.razorpaySecret || "",
-        brandName: cloudSettings.brandName || "COREFORCE",
+        brandName: cloudSettings.brandName || "GYMFORCE",
         primaryColor: cloudSettings.primaryColor || "#86CC24",
         autoKeyRotation: cloudSettings.autoKeyRotation ?? true,
         ipRestriction: cloudSettings.ipRestriction ?? false,

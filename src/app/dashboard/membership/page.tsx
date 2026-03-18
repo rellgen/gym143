@@ -158,7 +158,7 @@ export default function MembershipPage() {
             </div>
             <h4 className="text-lg font-black uppercase italic tracking-tighter mb-2">Registry Pulse</h4>
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest leading-relaxed">
-              Your security token is currently authorized across all COREFORCE entry nodes.
+              Your security token is currently authorized across all GYMFORCE entry nodes.
             </p>
           </Card>
 

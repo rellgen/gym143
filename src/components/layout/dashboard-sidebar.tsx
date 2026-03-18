@@ -11,7 +11,6 @@ import {
   BicepsFlexed, 
   CircleDollarSign, 
   LogOut,
-  Bell,
   Settings
 } from "lucide-react";
 import { 
@@ -46,7 +45,7 @@ export function DashboardSidebar() {
             <Dumbbell className="w-6 h-6 text-primary" />
           </div>
           <span className="font-headline font-black text-2xl tracking-tighter text-foreground text-neon uppercase italic">
-            CORE<span className="text-primary">FORCE</span>
+            GYM<span className="text-primary">FORCE</span>
           </span>
         </Link>
       </SidebarHeader>

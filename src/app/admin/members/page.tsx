@@ -142,7 +142,7 @@ export default function AdminMembersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter text-neon">
-            COREFORCE <span className="text-primary">Registry</span>
+            GYMFORCE <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase tracking-widest font-black flex items-center gap-2">
             <ShieldCheck className="w-3 h-3 text-primary" /> Active Cloud Database

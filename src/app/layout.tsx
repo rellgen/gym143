@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import Script from 'next/script';
 
 export const metadata: Metadata = {
-  title: 'COREFORCE - Elite Member Hub',
+  title: 'GYMFORCE - Elite Member Hub',
   description: 'Access your elite gym membership, workout plans, and status.',
 };
 

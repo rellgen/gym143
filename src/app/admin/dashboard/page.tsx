@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-4xl font-headline font-black text-foreground tracking-tight uppercase">
-            COREFORCE <span className="text-primary">HQ</span>
+            GYMFORCE <span className="text-primary">HQ</span>
           </h1>
           <p className="text-muted-foreground mt-1 flex items-center gap-2">
             <Activity className="w-3 h-3 text-primary" /> Registry Online • Cloud Database Active

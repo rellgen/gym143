@@ -90,9 +90,9 @@ export default function PaymentsPage() {
       key: keyId,
       amount: plan.price * 100,
       currency: "INR",
-      name: cloudSettings?.brandName || "COREFORCE",
+      name: cloudSettings?.brandName || "GYMFORCE",
       description: `Upgrade to ${plan.name}`,
-      image: "https://picsum.photos/seed/coreforce/200/200",
+      image: "https://picsum.photos/seed/gymforce/200/200",
       handler: async function (response: any) {
         if (user?.id) {
           try {
@@ -144,7 +144,7 @@ export default function PaymentsPage() {
       },
       prefill: {
         name: user?.userName || "Member",
-        email: "member@coreforce.com",
+        email: "member@gymforce.com",
         contact: user?.phone || "9999999999",
       },
       theme: { color: cloudSettings?.primaryColor || "#86CC24" },

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
@@ -9,7 +8,6 @@ import {
   Settings, 
   LogOut, 
   LayoutDashboard,
-  Bell,
   ShieldCheck,
   CreditCard,
   Key
@@ -55,7 +53,7 @@ export default function AdminLayout({
                 <ShieldCheck className="w-6 h-6 text-primary" />
               </div>
               <span className="font-headline font-black text-xl tracking-tighter text-foreground text-neon uppercase italic">
-                ADMIN<span className="text-primary">CORE</span>
+                ADMIN<span className="text-primary">GYM</span>
               </span>
             </Link>
           </SidebarHeader>

@@ -134,7 +134,7 @@ export default function LoginPage() {
           <div className="p-5 bg-primary/10 rounded-[2.5rem] mb-5 border border-primary/20 shadow-[0_0_40px_rgba(134,204,36,0.2)]">
             <Dumbbell className="w-14 h-14 text-primary" />
           </div>
-          <h1 className="text-5xl font-headline font-black text-foreground tracking-tighter text-neon uppercase italic">CORE<span className="text-primary">FORCE</span></h1>
+          <h1 className="text-5xl font-headline font-black text-foreground tracking-tighter text-neon uppercase italic">GYM<span className="text-primary">FORCE</span></h1>
           <p className="text-muted-foreground mt-3 font-black tracking-widest uppercase text-[10px] opacity-80">
             {view === 'admin' ? 'Restricted Access • HQ' : 'Elite Access • Verification'}
           </p>
@@ -181,7 +181,7 @@ export default function LoginPage() {
                     <Input 
                       id="email" 
                       type="email" 
-                      placeholder="admin@coreforce.com" 
+                      placeholder="admin@gymforce.com" 
                       className="pl-12 h-14 bg-white/5 border-white/10 rounded-2xl"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
