@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -10,14 +9,16 @@ import {
   ShoppingCart,
   ShieldCheck,
   CreditCard,
-  Loader2
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { collection, doc, setDoc, updateDoc } from "firebase/firestore";
 
 const plans = [
@@ -53,6 +54,10 @@ export default function PaymentsPage() {
   const [loadingPlan, setLoadingPlan] = useState<number | null>(null);
   const [user, setUser] = useState<any>(null);
 
+  // Fetch real-time Razorpay settings from cloud
+  const settingsRef = useMemoFirebase(() => doc(firestore, "settings", "global"), [firestore]);
+  const { data: cloudSettings, isLoading: isSettingsLoading } = useDoc(settingsRef);
+
   useEffect(() => {
     const sessionStr = localStorage.getItem('user_session');
     if (sessionStr) {
@@ -61,13 +66,15 @@ export default function PaymentsPage() {
   }, []);
 
   const handleRazorpayPayment = (plan: typeof plans[0]) => {
-    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    // Priority 1: Cloud settings from Admin Panel
+    // Priority 2: .env fallback
+    const keyId = cloudSettings?.razorpayKeyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
     if (!keyId || keyId === "rzp_test_YOUR_KEY_ID") {
       toast({
         variant: "destructive",
-        title: "CONFIGURATION ERROR",
-        description: "Razorpay Key ID is not configured.",
+        title: "GATEWAY OFFLINE",
+        description: "Razorpay Key ID is not configured in HQ Settings.",
       });
       return;
     }
@@ -75,8 +82,8 @@ export default function PaymentsPage() {
     if (typeof window === "undefined" || !(window as any).Razorpay) {
       toast({
         variant: "destructive",
-        title: "PAYMENT ERROR",
-        description: "Razorpay module still loading. Try again in 2 seconds.",
+        title: "LOADING GATEWAY",
+        description: "Payment module still loading. Try again in 2 seconds.",
       });
       return;
     }
@@ -87,17 +94,15 @@ export default function PaymentsPage() {
       key: keyId,
       amount: plan.price * 100,
       currency: "INR",
-      name: "GYM FORCE",
+      name: cloudSettings?.brandName || "GYM FORCE",
       description: `Upgrade to ${plan.name}`,
       image: "https://picsum.photos/seed/gymforce/200/200",
       handler: async function (response: any) {
-        // Record payment in Firestore for Real-time Analytics
         if (user?.id) {
           try {
             const paymentId = response.razorpay_payment_id || crypto.randomUUID();
             const paymentRef = doc(firestore, "members", user.id, "payments", paymentId);
             
-            // Save transaction record
             await setDoc(paymentRef, {
               id: paymentId,
               planName: plan.name,
@@ -107,7 +112,6 @@ export default function PaymentsPage() {
               transactionId: response.razorpay_payment_id
             });
 
-            // Update member's plan status
             const memberRef = doc(firestore, "members", user.id);
             const newExpiry = new Date();
             const daysToAdd = plan.id === 1 ? 30 : plan.id === 2 ? 90 : 365;
@@ -120,7 +124,6 @@ export default function PaymentsPage() {
               updatedAt: new Date().toISOString()
             });
 
-            // Update local session
             const updatedSession = { 
               ...user, 
               membershipPlan: plan.name, 
@@ -129,14 +132,14 @@ export default function PaymentsPage() {
             localStorage.setItem('user_session', JSON.stringify(updatedSession));
 
           } catch (e) {
-            console.error("Failed to sync payment to cloud:", e);
+            console.error("Cloud sync failed:", e);
           }
         }
 
         toast({
-          title: "PAYMENT SUCCESSFUL",
-          description: `Transaction: ${response.razorpay_payment_id}. Profile updated.`,
-          className: "bg-primary text-primary-foreground font-black",
+          title: "PAYMENT SUCCESS",
+          description: "Your membership has been upgraded instantly.",
+          className: "bg-primary text-primary-foreground font-black uppercase italic",
         });
         
         setTimeout(() => {
@@ -148,7 +151,7 @@ export default function PaymentsPage() {
         email: "member@gymforce.com",
         contact: user?.phone || "9999999999",
       },
-      theme: { color: "#86CC24" },
+      theme: { color: cloudSettings?.primaryColor || "#86CC24" },
       modal: { ondismiss: () => setLoadingPlan(null) }
     };
 
@@ -160,7 +163,7 @@ export default function PaymentsPage() {
       toast({
         variant: "destructive",
         title: "GATEWAY ERROR",
-        description: "Failed to initiate payment.",
+        description: "Could not initialize Razorpay checkout.",
       });
     }
   };
@@ -173,20 +176,34 @@ export default function PaymentsPage() {
             Finance <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase font-black tracking-widest flex items-center gap-2">
-            <ShieldCheck className="w-3 h-3 text-primary" /> Secure Gateway • UPI & Cards Enabled
+            <ShieldCheck className="w-3 h-3 text-primary" /> Cloud Secure • Real-Time Config Active
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Badge className="bg-primary/10 text-primary border-primary/20 px-4 py-1 font-black uppercase tracking-widest text-[10px]">
-            Cloud Verified: Razorpay Secure
-          </Badge>
+          {isSettingsLoading ? (
+            <Loader2 className="w-4 h-4 text-primary animate-spin" />
+          ) : (
+            <Badge className="bg-primary/10 text-primary border-primary/20 px-4 py-1 font-black uppercase tracking-widest text-[10px]">
+              {cloudSettings?.razorpayKeyId ? "Live Gateway Active" : "Using Local Gateway"}
+            </Badge>
+          )}
         </div>
       </div>
+
+      {!cloudSettings?.razorpayKeyId && !isSettingsLoading && (
+        <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 rounded-2xl">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle className="text-xs font-black uppercase">Configuration Missing</AlertTitle>
+          <AlertDescription className="text-[10px] uppercase font-bold opacity-70">
+            HQ Admin must configure the Razorpay Key in System Settings for payments to work.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {plans.map((plan) => (
           <Card key={plan.id} className={cn(
-            "glass-card border-none relative overflow-hidden group hover:neon-border transition-all duration-500",
+            "glass-card border-none relative overflow-hidden group hover:neon-border transition-all duration-500 rounded-[2rem]",
             plan.popular ? "bg-primary/10 border-primary/20" : ""
           )}>
             {plan.popular && (
@@ -196,40 +213,40 @@ export default function PaymentsPage() {
                 </div>
               </div>
             )}
-            <CardHeader>
-              <CardTitle className="text-xl font-black italic uppercase text-foreground group-hover:text-primary transition-colors">
+            <CardHeader className="p-8">
+              <CardTitle className="text-2xl font-black italic uppercase text-foreground group-hover:text-primary transition-colors">
                 {plan.name}
               </CardTitle>
               <CardDescription className="flex items-center gap-2 text-primary font-bold">
                 <Clock className="w-3 h-3" /> {plan.duration}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-8 pt-0 space-y-6">
               <div className="flex items-baseline gap-1">
-                <span className="text-4xl font-black text-foreground">₹{plan.price}</span>
+                <span className="text-5xl font-black text-foreground">₹{plan.price}</span>
                 <span className="text-[10px] text-muted-foreground uppercase font-bold">/ Access Term</span>
               </div>
               
-              <ul className="space-y-2">
+              <ul className="space-y-3">
                 {plan.benefits.map((benefit, i) => (
-                  <li key={i} className="flex items-start gap-2 text-[11px] text-muted-foreground">
-                    <Check className="w-3 h-3 text-primary mt-0.5 shrink-0" />
+                  <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
+                    <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                     {benefit}
                   </li>
                 ))}
               </ul>
 
-              <div className="pt-4">
+              <div className="pt-6">
                 <Button 
-                  className="w-full gradient-button gap-2 shadow-lg h-14 text-lg"
+                  className="w-full gradient-button gap-2 shadow-lg h-16 text-xl rounded-2xl"
                   onClick={() => handleRazorpayPayment(plan)}
-                  disabled={loadingPlan === plan.id}
+                  disabled={loadingPlan === plan.id || isSettingsLoading}
                 >
                   {loadingPlan === plan.id ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <Loader2 className="w-6 h-6 animate-spin" />
                   ) : (
                     <>
-                      <ShoppingCart className="w-5 h-5" /> BUY NOW
+                      <ShoppingCart className="w-6 h-6" /> BUY NOW
                     </>
                   )}
                 </Button>
@@ -239,14 +256,14 @@ export default function PaymentsPage() {
         ))}
       </div>
 
-      <Card className="glass-card border-none bg-primary/5 p-8 text-center max-w-2xl mx-auto">
+      <Card className="glass-card border-none bg-primary/5 p-8 text-center max-w-2xl mx-auto rounded-[2rem]">
         <CardContent className="p-0 space-y-4">
-          <div className="flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-primary">
-            <Zap className="w-5 h-5 animate-pulse" /> Real-Time Analytics Synchronization Enabled
+          <div className="flex items-center justify-center gap-3 text-xs font-black uppercase tracking-widest text-primary">
+            <Zap className="w-5 h-5 animate-pulse" /> End-to-End Cloud Synchronization
           </div>
-          <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest opacity-60 leading-relaxed">
-            All successful transactions update your global financial profile instantly. 
-            Revenue stats in the Admin HQ reflect your contribution in real-time.
+          <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest opacity-60 leading-relaxed">
+            All transactions are broadcasted to the HQ Registry in real-time. 
+            Branding and gateway parameters are managed globally by System Config.
           </p>
         </CardContent>
       </Card>

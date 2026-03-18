@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -6,14 +5,14 @@ import {
   Settings, 
   ShieldCheck, 
   CreditCard, 
-  Smartphone, 
   Palette, 
   Database,
   Lock,
   Zap,
   Save,
   Key,
-  Loader2
+  Loader2,
+  RefreshCw
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -68,15 +67,15 @@ export default function SettingsPage() {
       }, { merge: true });
 
       toast({
-        title: "Settings Deployed",
-        description: "System configuration updated in the cloud registry.",
-        className: "bg-primary text-primary-foreground font-black",
+        title: "SYSTEM UPDATED",
+        description: "Configuration deployed to global cloud registry.",
+        className: "bg-primary text-primary-foreground font-black uppercase italic",
       });
     } catch (e) {
       toast({
         variant: "destructive",
-        title: "Sync Error",
-        description: "Failed to save settings to the cloud.",
+        title: "SYNC ERROR",
+        description: "Failed to broadcast settings to cloud nodes.",
       });
     } finally {
       setIsSaving(false);
@@ -103,10 +102,19 @@ export default function SettingsPage() {
             <Settings className="w-3 h-3 text-primary" /> HQ Operational Parameters
           </p>
         </div>
-        <Button onClick={handleSave} disabled={isSaving} className="gradient-button gap-2 px-8">
-          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          Save Changes
-        </Button>
+        <div className="flex gap-4">
+           <Button 
+            variant="outline" 
+            className="border-white/10 hover:bg-white/5 font-black uppercase text-[10px]"
+            onClick={() => window.location.reload()}
+          >
+            <RefreshCw className="w-3 h-3 mr-2" /> Sync Node
+          </Button>
+          <Button onClick={handleSave} disabled={isSaving} className="gradient-button gap-2 px-8">
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            Deploy Changes
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -116,23 +124,23 @@ export default function SettingsPage() {
               <CardTitle className="text-sm font-headline font-black flex items-center gap-2 uppercase tracking-widest text-primary">
                 <CreditCard className="w-4 h-4" /> Gateway Protocol (Razorpay)
               </CardTitle>
-              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Configure secure payment credentials</CardDescription>
+              <CardDescription className="text-[10px] uppercase font-bold tracking-widest">Global Payment Authentication</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-black text-muted-foreground">Key ID</Label>
+                <Label className="text-[10px] uppercase font-black text-muted-foreground">Key ID (Public)</Label>
                 <div className="relative">
                   <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/40" />
                   <Input 
                     placeholder="rzp_live_..." 
-                    className="bg-black/20 border-white/10 pl-10"
+                    className="bg-black/20 border-white/10 pl-10 font-mono text-primary"
                     value={settings.razorpayKeyId}
                     onChange={(e) => setSettings({...settings, razorpayKeyId: e.target.value})}
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-black text-muted-foreground">Key Secret</Label>
+                <Label className="text-[10px] uppercase font-black text-muted-foreground">Key Secret (Private)</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/40" />
                   <Input 
@@ -220,17 +228,13 @@ export default function SettingsPage() {
                   <p className="text-[10px] font-black uppercase text-foreground">Firestore Registry</p>
                   <div className="flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-[10px] font-bold text-muted-foreground">Synchronized & Encrypted</span>
+                    <span className="text-[10px] font-bold text-muted-foreground">Live & Synchronized</span>
                   </div>
                 </div>
               </div>
-              <Button 
-                variant="outline" 
-                className="w-full border-white/10 hover:bg-white/5 text-[10px] font-black uppercase"
-                onClick={() => window.location.reload()}
-              >
-                Flush Cache & Resync
-              </Button>
+              <p className="text-[9px] text-muted-foreground uppercase font-black tracking-widest leading-relaxed">
+                Settings saved here override .env defaults for all cloud-connected client modules.
+              </p>
             </CardContent>
           </Card>
         </div>
