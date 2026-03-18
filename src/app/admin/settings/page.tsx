@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -12,7 +13,9 @@ import {
   Save,
   Key,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Eye,
+  EyeOff
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,6 +30,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
   const [isSaving, setIsSaving] = useState(false);
+  const [showSecret, setShowSecret] = useState(false);
 
   // Memoize the settings document reference
   const settingsRef = useMemoFirebase(() => doc(firestore, "settings", "global"), [firestore]);
@@ -34,7 +38,7 @@ export default function SettingsPage() {
 
   // Local state for form fields
   const [settings, setSettings] = useState({
-    razorpayKeyId: "",
+    razorpayKeyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "",
     razorpaySecret: "",
     brandName: "GYM FORCE",
     primaryColor: "#86CC24",
@@ -47,7 +51,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (cloudSettings) {
       setSettings({
-        razorpayKeyId: cloudSettings.razorpayKeyId || "",
+        razorpayKeyId: cloudSettings.razorpayKeyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "",
         razorpaySecret: cloudSettings.razorpaySecret || "",
         brandName: cloudSettings.brandName || "GYM FORCE",
         primaryColor: cloudSettings.primaryColor || "#86CC24",
@@ -95,7 +99,7 @@ export default function SettingsPage() {
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-4xl font-headline font-black text-foreground tracking-tight uppercase italic">
+          <h1 className="text-4xl font-headline font-black text-foreground tracking-tight uppercase italic text-neon">
             System <span className="text-primary">Config</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase font-black tracking-widest flex items-center gap-2">
@@ -144,12 +148,20 @@ export default function SettingsPage() {
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/40" />
                   <Input 
-                    type="password"
+                    type={showSecret ? "text" : "password"}
                     placeholder="••••••••••••" 
-                    className="bg-black/20 border-white/10 pl-10"
+                    className="bg-black/20 border-white/10 pl-10 pr-10 font-mono"
                     value={settings.razorpaySecret}
                     onChange={(e) => setSettings({...settings, razorpaySecret: e.target.value})}
                   />
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 hover:bg-white/5"
+                    onClick={() => setShowSecret(!showSecret)}
+                  >
+                    {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </Button>
                 </div>
               </div>
             </CardContent>
