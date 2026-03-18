@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -84,7 +83,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-4xl font-headline font-black text-foreground tracking-tight uppercase">
-            Gym Force <span className="text-primary">HQ</span>
+            COREFORCE <span className="text-primary">HQ</span>
           </h1>
           <p className="text-muted-foreground mt-1 flex items-center gap-2">
             <Activity className="w-3 h-3 text-primary" /> Registry Online • Cloud Database Active
@@ -105,7 +104,7 @@ export default function AdminDashboardPage() {
           { label: "Active Members", value: stats.active.toLocaleString(), icon: UserCheck, trend: "Verified", color: "text-emerald-500" },
           { label: "Expired", value: stats.expired.toLocaleString(), icon: UserX, trend: "Blocked", color: "text-rose-500" },
           { label: "Today Attendance", value: "84", icon: CalendarCheck, trend: "Live", color: "text-sky-500" },
-          { label: "Monthly Revenue", value: "$42,500", icon: CircleDollarSign, trend: "+8.4%", color: "text-emerald-400" },
+          { label: "Monthly Revenue", value: "₹42,500", icon: CircleDollarSign, trend: "+8.4%", color: "text-emerald-400" },
         ].map((stat, idx) => (
           <Card key={idx} className="glass-card border-none hover:neon-border transition-all duration-300">
             <CardContent className="p-6">

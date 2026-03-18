@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -11,8 +10,6 @@ import {
   RefreshCw,
   CalendarDays,
   Loader2,
-  Phone,
-  User,
   Zap
 } from "lucide-react";
 import { 
@@ -45,7 +42,6 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc, setDoc, deleteDoc } from "firebase/firestore";
@@ -73,7 +69,7 @@ export default function AdminMembersPage() {
   const generateRandomKey = () => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
     const segment = (len: number) => Array.from({length: len}, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
-    const key = `GYM-${segment(8)}`;
+    const key = `CORE-${segment(8)}`;
     setNewMember(prev => ({ ...prev, apiKey: key }));
   };
 
@@ -146,7 +142,7 @@ export default function AdminMembersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-black text-foreground uppercase italic tracking-tighter text-neon">
-            Gym Force <span className="text-primary">Registry</span>
+            COREFORCE <span className="text-primary">Registry</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-[10px] uppercase tracking-widest font-black flex items-center gap-2">
             <ShieldCheck className="w-3 h-3 text-primary" /> Active Cloud Database

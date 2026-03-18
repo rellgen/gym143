@@ -2,13 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { 
-  CircleDollarSign, 
   Check, 
   Zap, 
   Clock, 
   ShoppingCart,
   ShieldCheck,
-  CreditCard,
   Loader2,
   AlertCircle
 } from "lucide-react";
@@ -19,7 +17,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { collection, doc, setDoc, updateDoc } from "firebase/firestore";
+import { doc, setDoc, updateDoc } from "firebase/firestore";
 
 const plans = [
   { 
@@ -66,11 +64,9 @@ export default function PaymentsPage() {
   }, []);
 
   const handleRazorpayPayment = (plan: typeof plans[0]) => {
-    // Priority 1: Cloud settings from Admin Panel
-    // Priority 2: .env fallback
     const keyId = cloudSettings?.razorpayKeyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
-    if (!keyId || keyId === "rzp_test_YOUR_KEY_ID") {
+    if (!keyId) {
       toast({
         variant: "destructive",
         title: "GATEWAY OFFLINE",
@@ -94,9 +90,9 @@ export default function PaymentsPage() {
       key: keyId,
       amount: plan.price * 100,
       currency: "INR",
-      name: cloudSettings?.brandName || "GYM FORCE",
+      name: cloudSettings?.brandName || "COREFORCE",
       description: `Upgrade to ${plan.name}`,
-      image: "https://picsum.photos/seed/gymforce/200/200",
+      image: "https://picsum.photos/seed/coreforce/200/200",
       handler: async function (response: any) {
         if (user?.id) {
           try {
@@ -148,7 +144,7 @@ export default function PaymentsPage() {
       },
       prefill: {
         name: user?.userName || "Member",
-        email: "member@gymforce.com",
+        email: "member@coreforce.com",
         contact: user?.phone || "9999999999",
       },
       theme: { color: cloudSettings?.primaryColor || "#86CC24" },
@@ -184,7 +180,7 @@ export default function PaymentsPage() {
             <Loader2 className="w-4 h-4 text-primary animate-spin" />
           ) : (
             <Badge className="bg-primary/10 text-primary border-primary/20 px-4 py-1 font-black uppercase tracking-widest text-[10px]">
-              {cloudSettings?.razorpayKeyId ? "Live Gateway Active" : "Using Local Gateway"}
+              {cloudSettings?.razorpayKeyId ? "Live Gateway Active" : "Gateway Ready"}
             </Badge>
           )}
         </div>

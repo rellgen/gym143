@@ -1,4 +1,3 @@
-
 import type {Metadata} from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
@@ -6,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import Script from 'next/script';
 
 export const metadata: Metadata = {
-  title: 'GYM FORCE - Elite Member Hub',
+  title: 'COREFORCE - Elite Member Hub',
   description: 'Access your elite gym membership, workout plans, and status.',
 };
 
