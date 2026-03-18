@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -15,7 +16,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,7 +39,6 @@ export default function LoginPage() {
     const normalizedKey = apiKey.trim().toUpperCase();
 
     try {
-      // Direct Firestore Query for Key Verification
       const membersRef = collection(firestore, "members");
       const q = query(membersRef, where("apiKey", "==", normalizedKey));
       const querySnapshot = await getDocs(q);
@@ -50,7 +51,18 @@ export default function LoginPage() {
 
         if (isActive) {
           setSuccess(true);
-          // Store session locally
+          
+          // Record Attendance Log (Non-blocking)
+          const attendanceId = crypto.randomUUID();
+          const attendanceRef = doc(firestore, "members", memberData.id, "attendance", attendanceId);
+          setDocumentNonBlocking(attendanceRef, {
+            id: attendanceId,
+            memberId: memberData.id,
+            checkInTime: new Date().toISOString(),
+            status: 'Checked-In',
+            createdAt: new Date().toISOString()
+          }, { merge: true });
+
           localStorage.setItem('user_session', JSON.stringify({
             role: 'member',
             userName: memberData.name,
@@ -71,7 +83,7 @@ export default function LoginPage() {
       }
     } catch (e: any) {
       console.error("Login Error:", e);
-      setError('CLOUD ERROR: Missing or insufficient permissions. Check Security Rules.');
+      setError('CLOUD ERROR: Missing or insufficient permissions.');
       setIsLoading(false);
     }
   };
@@ -81,7 +93,6 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Simulate Admin Auth (Hardcoded for Prototype)
     setTimeout(() => {
       if (email === 'gymadmin07@gmail.com' && password === 'Gyamadmin101') {
         setSuccess(true);
