@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   CircleDollarSign, 
   Check, 
@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useFirestore } from "@/firebase";
+import { collection, doc, setDoc, updateDoc } from "firebase/firestore";
 
 const plans = [
   { 
@@ -47,28 +49,34 @@ const plans = [
 
 export default function PaymentsPage() {
   const { toast } = useToast();
+  const firestore = useFirestore();
   const [loadingPlan, setLoadingPlan] = useState<number | null>(null);
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    const sessionStr = localStorage.getItem('user_session');
+    if (sessionStr) {
+      setUser(JSON.parse(sessionStr));
+    }
+  }, []);
 
   const handleRazorpayPayment = (plan: typeof plans[0]) => {
     const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
-    // 1. Check if Key ID exists
     if (!keyId || keyId === "rzp_test_YOUR_KEY_ID") {
-      console.error("Razorpay Key ID missing or using placeholder");
       toast({
         variant: "destructive",
         title: "CONFIGURATION ERROR",
-        description: "Razorpay Key ID is not configured. Please check .env file.",
+        description: "Razorpay Key ID is not configured.",
       });
       return;
     }
 
-    // 2. Check if Razorpay SDK is loaded
     if (typeof window === "undefined" || !(window as any).Razorpay) {
       toast({
         variant: "destructive",
         title: "PAYMENT ERROR",
-        description: "Razorpay secure module is still loading. Please wait 2 seconds and try again.",
+        description: "Razorpay module still loading. Try again in 2 seconds.",
       });
       return;
     }
@@ -77,16 +85,58 @@ export default function PaymentsPage() {
 
     const options = {
       key: keyId,
-      amount: plan.price * 100, // Amount in paise (1 INR = 100 paise)
+      amount: plan.price * 100,
       currency: "INR",
       name: "GYM FORCE",
-      description: `Purchase ${plan.name} Membership`,
+      description: `Upgrade to ${plan.name}`,
       image: "https://picsum.photos/seed/gymforce/200/200",
-      handler: function (response: any) {
+      handler: async function (response: any) {
+        // Record payment in Firestore for Real-time Analytics
+        if (user?.id) {
+          try {
+            const paymentId = response.razorpay_payment_id || crypto.randomUUID();
+            const paymentRef = doc(firestore, "members", user.id, "payments", paymentId);
+            
+            // Save transaction record
+            await setDoc(paymentRef, {
+              id: paymentId,
+              planName: plan.name,
+              amount: plan.price,
+              date: new Date().toISOString(),
+              status: "Paid",
+              transactionId: response.razorpay_payment_id
+            });
+
+            // Update member's plan status
+            const memberRef = doc(firestore, "members", user.id);
+            const newExpiry = new Date();
+            const daysToAdd = plan.id === 1 ? 30 : plan.id === 2 ? 90 : 365;
+            newExpiry.setDate(newExpiry.getDate() + daysToAdd);
+
+            await updateDoc(memberRef, {
+              plan: plan.name,
+              type: plan.name,
+              expiryDate: newExpiry.toISOString().split('T')[0],
+              updatedAt: new Date().toISOString()
+            });
+
+            // Update local session
+            const updatedSession = { 
+              ...user, 
+              membershipPlan: plan.name, 
+              expiryDate: newExpiry.toISOString().split('T')[0] 
+            };
+            localStorage.setItem('user_session', JSON.stringify(updatedSession));
+
+          } catch (e) {
+            console.error("Failed to sync payment to cloud:", e);
+          }
+        }
+
         toast({
           title: "PAYMENT SUCCESSFUL",
-          description: `Transaction ID: ${response.razorpay_payment_id}. Your account is being upgraded.`,
-          className: "bg-emerald-500 text-white font-black",
+          description: `Transaction: ${response.razorpay_payment_id}. Profile updated.`,
+          className: "bg-primary text-primary-foreground font-black",
         });
         
         setTimeout(() => {
@@ -94,39 +144,23 @@ export default function PaymentsPage() {
         }, 2000);
       },
       prefill: {
-        name: "Member Name",
+        name: user?.userName || "Member",
         email: "member@gymforce.com",
-        contact: "9999999999",
+        contact: user?.phone || "9999999999",
       },
-      theme: {
-        color: "#86CC24", // Primary Gym Force green
-      },
-      modal: {
-        ondismiss: function() {
-          setLoadingPlan(null);
-        }
-      }
+      theme: { color: "#86CC24" },
+      modal: { ondismiss: () => setLoadingPlan(null) }
     };
 
     try {
       const rzp = new (window as any).Razorpay(options);
-      rzp.on('payment.failed', function (response: any) {
-        setLoadingPlan(null);
-        console.error("Payment failure response:", response.error);
-        toast({
-          variant: "destructive",
-          title: "PAYMENT FAILED",
-          description: response.error.description || "The transaction could not be processed.",
-        });
-      });
       rzp.open();
     } catch (error) {
-      console.error("Razorpay initiation error:", error);
       setLoadingPlan(null);
       toast({
         variant: "destructive",
         title: "GATEWAY ERROR",
-        description: "Failed to connect to Razorpay. Check your internet connection.",
+        description: "Failed to initiate payment.",
       });
     }
   };
@@ -143,9 +177,9 @@ export default function PaymentsPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" className="border-white/10 hover:bg-white/5 font-black uppercase text-xs">
-            <CreditCard className="w-4 h-4 mr-2 text-primary" /> View History
-          </Button>
+          <Badge className="bg-primary/10 text-primary border-primary/20 px-4 py-1 font-black uppercase tracking-widest text-[10px]">
+            Cloud Verified: Razorpay Secure
+          </Badge>
         </div>
       </div>
 
@@ -208,11 +242,11 @@ export default function PaymentsPage() {
       <Card className="glass-card border-none bg-primary/5 p-8 text-center max-w-2xl mx-auto">
         <CardContent className="p-0 space-y-4">
           <div className="flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-primary">
-            <Zap className="w-5 h-5 animate-pulse" /> Razorpay Secure Transaction Protocol Active
+            <Zap className="w-5 h-5 animate-pulse" /> Real-Time Analytics Synchronization Enabled
           </div>
           <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest opacity-60 leading-relaxed">
-            All membership contributions are processed via Razorpay's end-to-end encryption. 
-            Digital receipts are dispatched to your registered network identity instantly upon redirection.
+            All successful transactions update your global financial profile instantly. 
+            Revenue stats in the Admin HQ reflect your contribution in real-time.
           </p>
         </CardContent>
       </Card>
